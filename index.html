@@ -6,13 +6,12 @@
 <title>Conteo de stock diario</title>
 <meta name="claude:search" content="Planilla de conteo diario de stock de garrafas para el puesto: llenas, vacías y reclamos por pista y por móvil, más tubos fase, comunes y propano. Cada casilla suma por partes con un teclado tipo calculadora. Guarda el historial de conteos, controla que no quede nada sin completar y copia un resumen o lo exporta a Excel.">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#20252a);--ink:light-dark(#0d0f11,#eef1f3);--soft:light-dark(#5b636b,#9aa4ad);--line:light-dark(#b9c1c8,#343b42);--red:#e8251a;--top:#0d0f11;--ok:light-dark(#0d0f11,#eef1f3)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#eaf6fd;--panel:#fff;--ink:#0b2f4a;--soft:#5a7487;--line:#b8dcf0;--cel:#1e9bd7;--cel2:#d4edfa;--red:#e3241b}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Inter Tight","Inter",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1,h2{font-family:"Inter Tight","Inter",system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0}
 button{font:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .wrap{padding:0 clamp(12px,3vw,32px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -20,18 +19,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 <body>
 
 <style>
-header{background:var(--top);color:#fff;padding:18px 0 20px}
+header{background:var(--cel);color:#fff;padding:18px 0 20px;border-bottom:6px solid var(--red)}
 header .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px 32px;align-items:end}
 header h1{font-size:clamp(30px,4.5vw,48px)}
-header p{margin:6px 0 0;color:#aeb6bd;font-size:15px}
+header p{margin:6px 0 0;color:#e8f6ff;font-size:15px}
 .meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.meta label{display:block;font-size:13px;color:#aeb6bd;margin-bottom:4px}
-.meta input,.meta select{width:100%;font:inherit;font-size:17px;padding:11px 12px;border-radius:8px;border:2px solid #3a4148;background:#1c2024;color:#fff}
-.meta .falta{border-color:var(--red)}
+.meta label{display:block;font-size:13px;color:#fff;font-weight:600;margin-bottom:4px}
+.meta input,.meta select{width:100%;font:inherit;font-size:17px;padding:11px 12px;border-radius:8px;border:2px solid #fff;background:#fff;color:var(--ink)}
+.meta .falta{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
 .prog{grid-column:1/-1;display:flex;align-items:center;gap:14px}
-.bar{flex:1;height:12px;background:#2b3136;border-radius:6px;overflow:hidden}
+.bar{flex:1;height:12px;background:rgba(255,255,255,.35);border-radius:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--red);width:0;transition:width .25s}
 .bar.lleno i{background:#fff}
+.prog{color:#fff}
 .prog b{font-size:18px;white-space:nowrap}
 @media(max-width:760px){header .wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -39,7 +39,7 @@ header p{margin:6px 0 0;color:#aeb6bd;font-size:15px}
  <div class="wrap">
   <div>
    <h1>Conteo de stock diario</h1>
-   <p>Puesto MADIVA · tocá cada casilla y sumá por partes, como en Excel</p>
+   <p>Puesto MADIVA · tocá cada casilla y sumá por partes. Si no hay nada, poné 0.</p>
   </div>
   <div class="meta">
    <div><label for="fecha">Fecha</label><input id="fecha" type="date"></div>
@@ -53,21 +53,24 @@ header p{margin:6px 0 0;color:#aeb6bd;font-size:15px}
 main{padding:20px 0 8px}
 .grid2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px}
 @media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--panel);border-radius:12px;padding:16px;border:1px solid var(--line)}
-.card h2{font-size:22px;margin-bottom:12px}
+.card{background:var(--panel);border-radius:12px;padding:16px;border:2px solid var(--line)}
+.card h2{font-size:22px;margin-bottom:12px;color:var(--cel)}
 .tb{display:grid;grid-template-columns:minmax(90px,1.1fr) repeat(3,minmax(0,1fr));gap:6px}
 .tb.t2{grid-template-columns:minmax(90px,1.1fr) repeat(2,minmax(0,1fr))}
 .th{font-size:13px;font-weight:600;color:var(--soft);padding:2px 4px;align-self:end}
 .rn{font-weight:700;font-size:16px;align-self:center;padding:0 4px}
+.rn small{display:block;font-weight:500;font-size:12px;color:var(--soft);line-height:1.3}
 .cell{min-height:58px;border-radius:9px;border:2px dashed var(--red);background:transparent;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;text-align:center}
-.cell .v{font-size:24px;font-weight:700;line-height:1}
+.cell .v{font-size:28px;font-weight:800;line-height:1;color:var(--ink)}
 .cell .x{font-size:12px;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cell.vacia .v{color:var(--red);font-size:15px;font-weight:600}
-.cell.ok{border:2px solid var(--line);background:light-dark(#f2f4f6,#2a3036)}
+.cell.ok{border:2px solid var(--cel);background:var(--cel2)}
+.cell.tope{border-color:var(--red)}
+.cell .x.auto{color:var(--red);font-weight:600}
 .cell:hover{border-color:var(--red)}
-.tot{border-top:3px solid var(--ink);margin-top:6px;padding-top:8px}
-.t.tot{font-size:26px;font-weight:800;text-align:center}
-.rn.tot{font-size:16px;padding-top:12px}
+.tot{margin-top:8px}
+.t.tot{font-size:30px;font-weight:800;text-align:center;background:var(--red);color:#fff;border-radius:9px;padding:6px 0}
+.rn.tot{font-size:17px;color:var(--red)}
 </style>
 <main class="wrap">
  <div class="grid2">
@@ -85,7 +88,7 @@ main{padding:20px 0 8px}
 <style>
 .acc{padding:4px 0 20px}
 .acc .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.btn{min-height:48px;padding:0 20px;border-radius:9px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);font-weight:600}
+.btn{min-height:48px;padding:0 20px;border-radius:9px;border:2px solid var(--cel);background:var(--panel);color:var(--ink);font-weight:600}
 .btn.pri{background:var(--red);border-color:var(--red);color:#fff;font-size:17px}
 .btn.chico{min-height:40px;padding:0 12px;font-size:14px}
 #aviso{flex-basis:100%;font-weight:600;color:var(--red);margin:0}
@@ -99,18 +102,18 @@ main{padding:20px 0 8px}
 </div></div>
 
 <style>
-.hist{background:var(--top);color:#fff;padding:22px 0 40px}
-.hist h2{font-size:26px;margin-bottom:4px}
-.hist .sub{color:#aeb6bd;margin:0 0 14px;font-size:15px}
+.hist{background:#fff;color:var(--ink);padding:22px 0 40px;border-top:6px solid var(--cel)}
+.hist h2{font-size:26px;margin-bottom:4px;color:var(--cel)}
+.hist .sub{color:var(--soft);margin:0 0 14px;font-size:15px}
 .hist .bar2{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
-.hist .btn{background:transparent;color:#fff;border-color:#fff}
+
 .hl{display:grid;gap:8px}
-.hi{background:#1c2024;border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.hi{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
 .hi .q{font-weight:700;font-size:17px}
-.hi .n{color:#aeb6bd;font-size:14px}
+.hi .n{color:var(--soft);font-size:14px}
 .hi .bs{display:flex;gap:6px;flex-wrap:wrap}
-.hi pre{grid-column:1/-1;margin:6px 0 0;background:#0d0f11;padding:10px;border-radius:8px;white-space:pre-wrap;font:14px/1.45 ui-monospace,Consolas,monospace}
-.vac{color:#aeb6bd}
+.hi pre{grid-column:1/-1;margin:6px 0 0;background:#fff;border:1px solid var(--line);padding:10px;border-radius:8px;white-space:pre-wrap;font:14px/1.45 ui-monospace,Consolas,monospace}
+.vac{color:var(--soft)}
 </style>
 <section class="hist"><div class="wrap">
  <h2>Conteos guardados</h2>
@@ -126,12 +129,14 @@ main{padding:20px 0 8px}
 @media(min-width:600px){.ov{align-items:center}.kp{border-radius:16px}}
 .kp .tt{font-weight:700;font-size:17px}
 .kp .tt span{color:var(--red)}
-.disp{background:var(--top);color:#fff;border-radius:10px;padding:10px 14px;margin:10px 0;text-align:right}
-.disp .e{font-size:18px;color:#aeb6bd;min-height:27px;word-break:break-all}
+.disp{background:var(--cel);color:#fff;border-radius:10px;padding:10px 14px;margin:10px 0;text-align:right}
+.disp .e{font-size:18px;color:#e8f6ff;min-height:27px;word-break:break-all}
 .disp .r{font-size:40px;font-weight:800;line-height:1.1}
+.lim{font-size:15px;font-weight:600;margin:-4px 0 10px;color:var(--soft)}
+.lim.mal{color:var(--red)}
 .keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.keys button{min-height:56px;border-radius:10px;border:1px solid var(--line);background:light-dark(#eef1f3,#2a3036);color:var(--ink);font-size:22px;font-weight:600}
-.keys .mas{background:var(--top);color:#fff;grid-row:span 2;font-size:30px}
+.keys button{min-height:56px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px;font-weight:600}
+.keys .mas{background:var(--cel);color:#fff;border-color:var(--cel);grid-row:span 2;font-size:30px}
 .keys .ok{background:var(--red);color:#fff;border-color:var(--red);font-size:17px}
 .keys .chi{font-size:15px}
 </style>
@@ -139,6 +144,7 @@ main{padding:20px 0 8px}
  <div class="kp">
   <div class="tt" id="kTit"></div>
   <div class="disp"><div class="e" id="kE"></div><div class="r" id="kR">—</div></div>
+  <div class="lim" id="kL"></div>
   <div class="keys">
    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="del" class="chi" aria-label="Borrar">⌫</button>
    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="+" class="mas" aria-label="Sumar">+</button>
@@ -151,6 +157,15 @@ main{padding:20px 0 8px}
 <script>
 {
 const MOV=['PISTA','MOVIL 4759','MOVIL 4610','MOVIL 9186','MOVIL 7032','MOVIL 4831','MOVIL 4832'];
+/* capacidad máxima: llenas / vacías. Se ocupa el lugar en proporción: llenas/maxLl + vacías/maxVa ≤ 1 */
+const CAP={'MOVIL 4759':[24,28],'MOVIL 4610':[24,28],'MOVIL 9186':[24,28],'MOVIL 7032':[24,24],'MOVIL 4831':[120,180],'MOVIL 4832':[80,80]};
+function maxDe(id,otroValor){
+ const [,m,c]=id.split('|');const cap=CAP[m];if(!cap||c==='re')return Infinity;
+ const iThis=c==='ll'?0:1,iOtro=1-iThis;
+ const o=otroValor!==undefined?otroValor:sum(st.v['g|'+m+'|'+(c==='ll'?'va':'ll')]);
+ return Math.max(0,Math.floor(cap[iThis]*(1-o/cap[iOtro])+1e-9));
+}
+const enTope=m=>{const cap=CAP[m];if(!cap)return false;return sum(st.v['g|'+m+'|ll'])/cap[0]+sum(st.v['g|'+m+'|va'])/cap[1]>=1-1e-9};
 const GC=[['ll','Llenas'],['va','Vacías'],['re','Reclamos']];
 const TUB=['TUBOS FASE','TUBOS COMUNES','TUBOS PROPANO'];
 const TC=[['ll','Llenos'],['va','Vacíos']];
@@ -174,11 +189,13 @@ function cellHTML(id){
  const e=st.v[id];
  if(!parts(e).length) return `<button class="cell vacia" data-id="${esc(id)}"><span class="v">Falta</span></button>`;
  const p=parts(e);
- return `<button class="cell ok" data-id="${esc(id)}"><span class="v">${sum(e)}</span>${p.length>1?`<span class="x">${esc(p.join('+'))}</span>`:''}</button>`;
+ const m=id.split('|')[1],c=id.split('|')[2],tope=c!=='re'&&enTope(m);
+ const auto=st.auto&&st.auto[id];
+ return `<button class="cell ok${tope?' tope':''}" data-id="${esc(id)}"><span class="v">${sum(e)}</span>${auto?`<span class="x auto">auto · móvil lleno</span>`:p.length>1?`<span class="x">${esc(p.join('+'))}</span>`:tope?`<span class="x auto">al tope</span>`:''}</button>`;
 }
 function render(){
  let g=`<div></div>${GC.map(([,n])=>`<div class="th">${n}</div>`).join('')}`;
- g+=MOV.map(m=>`<div class="rn">${esc(m)}</div>`+GC.map(([c])=>cellHTML('g|'+m+'|'+c)).join('')).join('');
+ g+=MOV.map(m=>`<div class="rn">${esc(m)}${CAP[m]?`<small>máx ${CAP[m][0]===CAP[m][1]?CAP[m][0]+' garrafas':CAP[m][0]+' llenas · '+CAP[m][1]+' vacías'}</small>`:''}</div>`+GC.map(([c])=>cellHTML('g|'+m+'|'+c)).join('')).join('');
  g+=`<div class="rn tot">Total</div>`+GC.map(([c])=>`<div class="t tot">${MOV.reduce((a,m)=>a+sum(st.v['g|'+m+'|'+c]),0)}</div>`).join('');
  $('tbG').innerHTML=g;
  let t=`<div></div>${TC.map(([,n])=>`<div class="th">${n}</div>`).join('')}`;
@@ -201,12 +218,18 @@ function abrir(id){
  $('kTit').innerHTML=`${esc(c.fila)} · <span>${esc(c.col)}</span>`;
  pintar();$('ov').classList.add('on');
 }
+let msgMal='';
 function pintar(){
  $('kE').textContent=fmtE(buf)||'Tocá los números · + para sumar otra parte';
  $('kR').textContent=parts(buf).length?sum(buf):'—';
+ const mx=maxDe(cur);
+ $('kL').textContent=msgMal||(mx===Infinity?'':'Máximo para esta casilla: '+mx);
+ $('kL').className='lim'+(msgMal?' mal':'');
 }
 function tecla(k){
- if(/^\d$/.test(k)){const ult=buf.split('+').pop();if(ult==='0')buf=buf.slice(0,-1);if(ult.length<5)buf+=k}
+ msgMal='';
+ if(/^\d$/.test(k)){const ult=buf.split('+').pop();let nb=buf;if(ult==='0')nb=nb.slice(0,-1);if(ult.length<5)nb+=k;
+  const mx=maxDe(cur);if(sum(nb)>mx)msgMal='No puede pasar de '+mx+'. El móvil no carga más.';else buf=nb}
  else if(k==='+'){if(buf&&!buf.endsWith('+'))buf+='+'}
  else if(k==='del')buf=buf.slice(0,-1);
  else if(k==='clr')buf='';
@@ -214,6 +237,13 @@ function tecla(k){
  else if(k==='ok'){
   const b=buf.replace(/\+$/,'');
   if(b)st.v[cur]=b;else delete st.v[cur];
+  st.auto=st.auto||{};delete st.auto[cur];
+  const [g,m,c]=cur.split('|');
+  if(g==='g'&&c!=='re'&&CAP[m]){
+   const otro='g|'+m+'|'+(c==='ll'?'va':'ll');
+   if(enTope(m)&&!parts(st.v[otro]).length){st.v[otro]='0';st.auto[otro]=1}
+   else if(st.auto[otro]&&!enTope(m)){delete st.v[otro];delete st.auto[otro]}
+  }
   save();render();
   const i=CELLS.findIndex(c=>c.id===cur);
   const sig=CELLS.slice(i+1).find(c=>!lleno(c.id));
@@ -268,7 +298,7 @@ $('guardar').addEventListener('click',()=>{
  const d=new Date();
  hist.unshift({fecha:st.fecha,hora:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),quien:st.quien.trim(),v:{...st.v}});
  sv(KH,hist);
- st={fecha:hoy(),quien:'',v:{}};save();
+ st={fecha:hoy(),quien:'',v:{},auto:{}};save();
  $('fecha').value=st.fecha;$('quien').value='';
  render();aviso('Conteo guardado. Abajo lo tenés en el historial.',1);
 });
@@ -276,7 +306,7 @@ let confirmar=false;
 $('limpiar').addEventListener('click',()=>{
  if(!confirmar){confirmar=true;$('limpiar').textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{confirmar=false;$('limpiar').textContent='Empezar de nuevo'},3000);return}
  confirmar=false;$('limpiar').textContent='Empezar de nuevo';
- st={fecha:hoy(),quien:'',v:{}};save();$('fecha').value=st.fecha;$('quien').value='';render();aviso('Planilla en blanco.',1);
+ st={fecha:hoy(),quien:'',v:{},auto:{}};save();$('fecha').value=st.fecha;$('quien').value='';render();aviso('Planilla en blanco.',1);
 });
 
 /* historial */
