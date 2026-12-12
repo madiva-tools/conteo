@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conteo de stock diario</title>
+<meta name="claude:search" content="Planilla de conteo diario de stock de garrafas para el puesto: llenas, vacías y reclamos por pista y por móvil, más tubos fase, comunes y propano. Cada casilla suma por partes con un teclado tipo calculadora. Guarda el historial de conteos, controla que no quede nada sin completar y copia un resumen o lo exporta a Excel.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#20252a);--ink:light-dark(#0d0f11,#eef1f3);--soft:light-dark(#5b636b,#9aa4ad);--line:light-dark(#b9c1c8,#343b42);--red:#e8251a;--top:#0d0f11;--ok:light-dark(#0d0f11,#eef1f3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight","Inter",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{padding:0 clamp(12px,3vw,32px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--top);color:#fff;padding:18px 0 20px}
+header .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px 32px;align-items:end}
+header h1{font-size:clamp(30px,4.5vw,48px)}
+header p{margin:6px 0 0;color:#aeb6bd;font-size:15px}
+.meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.meta label{display:block;font-size:13px;color:#aeb6bd;margin-bottom:4px}
+.meta input,.meta select{width:100%;font:inherit;font-size:17px;padding:11px 12px;border-radius:8px;border:2px solid #3a4148;background:#1c2024;color:#fff}
+.meta .falta{border-color:var(--red)}
+.prog{grid-column:1/-1;display:flex;align-items:center;gap:14px}
+.bar{flex:1;height:12px;background:#2b3136;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);width:0;transition:width .25s}
+.bar.lleno i{background:#fff}
+.prog b{font-size:18px;white-space:nowrap}
+@media(max-width:760px){header .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header>
+ <div class="wrap">
+  <div>
+   <h1>Conteo de stock diario</h1>
+   <p>Puesto MADIVA · tocá cada casilla y sumá por partes, como en Excel</p>
+  </div>
+  <div class="meta">
+   <div><label for="fecha">Fecha</label><input id="fecha" type="date"></div>
+   <div><label for="quien">Quién contó</label><select id="quien"><option value="">Elegir…</option><option>ETCHECOPAR, NATALIA</option><option>MIRANDA, MAURO</option><option>ROMAÑUK, MAURO</option><option>SILVA, OMAR</option><option>MACHIN, MARCELO</option><option>OSORES, GABRIEL</option><option>ALVAREZ, MARIO</option><option>RUIZ DIAZ, DIEGO</option><option>ARCE, DANIEL</option><option>PINTOS, JENRY</option><option>SOLLA, WALTER</option><option>FERRERO, FRANCO</option><option>DE LOS SANTOS, CARLOS</option><option>BARRETO, NICHOLAS</option><option>PIRICOV, PABLO</option></select></div>
+  </div>
+  <div class="prog"><div class="bar" id="bar"><i></i></div><b id="progTxt">0 de 27</b></div>
+ </div>
+</header>
+
+<style>
+main{padding:20px 0 8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:12px;padding:16px;border:1px solid var(--line)}
+.card h2{font-size:22px;margin-bottom:12px}
+.tb{display:grid;grid-template-columns:minmax(90px,1.1fr) repeat(3,minmax(0,1fr));gap:6px}
+.tb.t2{grid-template-columns:minmax(90px,1.1fr) repeat(2,minmax(0,1fr))}
+.th{font-size:13px;font-weight:600;color:var(--soft);padding:2px 4px;align-self:end}
+.rn{font-weight:700;font-size:16px;align-self:center;padding:0 4px}
+.cell{min-height:58px;border-radius:9px;border:2px dashed var(--red);background:transparent;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;text-align:center}
+.cell .v{font-size:24px;font-weight:700;line-height:1}
+.cell .x{font-size:12px;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell.vacia .v{color:var(--red);font-size:15px;font-weight:600}
+.cell.ok{border:2px solid var(--line);background:light-dark(#f2f4f6,#2a3036)}
+.cell:hover{border-color:var(--red)}
+.tot{border-top:3px solid var(--ink);margin-top:6px;padding-top:8px}
+.t.tot{font-size:26px;font-weight:800;text-align:center}
+.rn.tot{font-size:16px;padding-top:12px}
+</style>
+<main class="wrap">
+ <div class="grid2">
+  <section class="card">
+   <h2>Garrafas</h2>
+   <div class="tb" id="tbG"></div>
+  </section>
+  <section class="card">
+   <h2>Tubos (aparte)</h2>
+   <div class="tb t2" id="tbT"></div>
+  </section>
+ </div>
+</main>
+
+<style>
+.acc{padding:4px 0 20px}
+.acc .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:48px;padding:0 20px;border-radius:9px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);font-weight:600}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff;font-size:17px}
+.btn.chico{min-height:40px;padding:0 12px;font-size:14px}
+#aviso{flex-basis:100%;font-weight:600;color:var(--red);margin:0}
+#aviso.bien{color:var(--ink)}
+</style>
+<div class="acc"><div class="wrap">
+ <button class="btn pri" id="guardar">Guardar conteo</button>
+ <button class="btn" id="copiar">Copiar resumen</button>
+ <button class="btn" id="limpiar">Empezar de nuevo</button>
+ <p id="aviso"></p>
+</div></div>
+
+<style>
+.hist{background:var(--top);color:#fff;padding:22px 0 40px}
+.hist h2{font-size:26px;margin-bottom:4px}
+.hist .sub{color:#aeb6bd;margin:0 0 14px;font-size:15px}
+.hist .bar2{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.hist .btn{background:transparent;color:#fff;border-color:#fff}
+.hl{display:grid;gap:8px}
+.hi{background:#1c2024;border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.hi .q{font-weight:700;font-size:17px}
+.hi .n{color:#aeb6bd;font-size:14px}
+.hi .bs{display:flex;gap:6px;flex-wrap:wrap}
+.hi pre{grid-column:1/-1;margin:6px 0 0;background:#0d0f11;padding:10px;border-radius:8px;white-space:pre-wrap;font:14px/1.45 ui-monospace,Consolas,monospace}
+.vac{color:#aeb6bd}
+</style>
+<section class="hist"><div class="wrap">
+ <h2>Conteos guardados</h2>
+ <p class="sub">Quedan guardados en esta computadora o celular.</p>
+ <div class="bar2"><button class="btn chico" id="excel">Descargar Excel (CSV)</button></div>
+ <div class="hl" id="hl"></div>
+</div></section>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.ov.on{display:flex}
+.kp{background:var(--panel);color:var(--ink);width:min(440px,100%);border-radius:16px 16px 0 0;padding:16px}
+@media(min-width:600px){.ov{align-items:center}.kp{border-radius:16px}}
+.kp .tt{font-weight:700;font-size:17px}
+.kp .tt span{color:var(--red)}
+.disp{background:var(--top);color:#fff;border-radius:10px;padding:10px 14px;margin:10px 0;text-align:right}
+.disp .e{font-size:18px;color:#aeb6bd;min-height:27px;word-break:break-all}
+.disp .r{font-size:40px;font-weight:800;line-height:1.1}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.keys button{min-height:56px;border-radius:10px;border:1px solid var(--line);background:light-dark(#eef1f3,#2a3036);color:var(--ink);font-size:22px;font-weight:600}
+.keys .mas{background:var(--top);color:#fff;grid-row:span 2;font-size:30px}
+.keys .ok{background:var(--red);color:#fff;border-color:var(--red);font-size:17px}
+.keys .chi{font-size:15px}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="kTit">
+ <div class="kp">
+  <div class="tt" id="kTit"></div>
+  <div class="disp"><div class="e" id="kE"></div><div class="r" id="kR">—</div></div>
+  <div class="keys">
+   <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="del" class="chi" aria-label="Borrar">⌫</button>
+   <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="+" class="mas" aria-label="Sumar">+</button>
+   <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+   <button data-k="clr" class="chi">Limpiar</button><button data-k="0">0</button><button data-k="cancel" class="chi">Cancelar</button><button data-k="ok" class="ok">Listo ›</button>
+  </div>
+ </div>
+</div>
+
+<script>
+{
+const MOV=['PISTA','MOVIL 4759','MOVIL 4610','MOVIL 9186','MOVIL 7032','MOVIL 4831','MOVIL 4832'];
+const GC=[['ll','Llenas'],['va','Vacías'],['re','Reclamos']];
+const TUB=['TUBOS FASE','TUBOS COMUNES','TUBOS PROPANO'];
+const TC=[['ll','Llenos'],['va','Vacíos']];
+const CELLS=[];
+MOV.forEach(m=>GC.forEach(([c,n])=>CELLS.push({id:'g|'+m+'|'+c,fila:m,col:'Garrafas '+n.toLowerCase()})));
+TUB.forEach(t=>TC.forEach(([c,n])=>CELLS.push({id:'t|'+t+'|'+c,fila:t,col:n})));
+const KD='madiva_conteo_borrador',KH='madiva_conteo_historial';
+const $=s=>document.getElementById(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let st=ld(KD,null)||{fecha:hoy(),quien:'',v:{}};
+let hist=ld(KH,[]);
+const parts=e=>(e||'').split('+').filter(x=>x!=='').map(Number);
+const sum=e=>parts(e).reduce((a,b)=>a+b,0);
+const lleno=id=>parts(st.v[id]).length>0;
+const fmtE=e=>(e||'').split('+').join(' + ');
+
+function cellHTML(id){
+ const e=st.v[id];
+ if(!parts(e).length) return `<button class="cell vacia" data-id="${esc(id)}"><span class="v">Falta</span></button>`;
+ const p=parts(e);
+ return `<button class="cell ok" data-id="${esc(id)}"><span class="v">${sum(e)}</span>${p.length>1?`<span class="x">${esc(p.join('+'))}</span>`:''}</button>`;
+}
+function render(){
+ let g=`<div></div>${GC.map(([,n])=>`<div class="th">${n}</div>`).join('')}`;
+ g+=MOV.map(m=>`<div class="rn">${esc(m)}</div>`+GC.map(([c])=>cellHTML('g|'+m+'|'+c)).join('')).join('');
+ g+=`<div class="rn tot">Total</div>`+GC.map(([c])=>`<div class="t tot">${MOV.reduce((a,m)=>a+sum(st.v['g|'+m+'|'+c]),0)}</div>`).join('');
+ $('tbG').innerHTML=g;
+ let t=`<div></div>${TC.map(([,n])=>`<div class="th">${n}</div>`).join('')}`;
+ t+=TUB.map(m=>`<div class="rn">${esc(m.replace('TUBOS ',''))}</div>`+TC.map(([c])=>cellHTML('t|'+m+'|'+c)).join('')).join('');
+ $('tbT').innerHTML=t;
+ const n=CELLS.filter(c=>lleno(c.id)).length;
+ $('progTxt').textContent=n+' de '+CELLS.length+' casillas';
+ $('bar').firstElementChild.style.width=(n/CELLS.length*100)+'%';
+ $('bar').classList.toggle('lleno',n===CELLS.length);
+ $('quien').classList.toggle('falta',!st.quien.trim());
+ renderHist();
+}
+function save(){sv(KD,st)}
+
+/* teclado */
+let cur=null,buf='';
+function abrir(id){
+ cur=id;buf=st.v[id]||'';
+ const c=CELLS.find(x=>x.id===id);
+ $('kTit').innerHTML=`${esc(c.fila)} · <span>${esc(c.col)}</span>`;
+ pintar();$('ov').classList.add('on');
+}
+function pintar(){
+ $('kE').textContent=fmtE(buf)||'Tocá los números · + para sumar otra parte';
+ $('kR').textContent=parts(buf).length?sum(buf):'—';
+}
+function tecla(k){
+ if(/^\d$/.test(k)){const ult=buf.split('+').pop();if(ult==='0')buf=buf.slice(0,-1);if(ult.length<5)buf+=k}
+ else if(k==='+'){if(buf&&!buf.endsWith('+'))buf+='+'}
+ else if(k==='del')buf=buf.slice(0,-1);
+ else if(k==='clr')buf='';
+ else if(k==='cancel'){cerrar();return}
+ else if(k==='ok'){
+  const b=buf.replace(/\+$/,'');
+  if(b)st.v[cur]=b;else delete st.v[cur];
+  save();render();
+  const i=CELLS.findIndex(c=>c.id===cur);
+  const sig=CELLS.slice(i+1).find(c=>!lleno(c.id));
+  if(b&&sig){abrir(sig.id);return}
+  cerrar();return;
+ }
+ pintar();
+}
+function cerrar(){$('ov').classList.remove('on');cur=null}
+document.querySelectorAll('.keys button').forEach(b=>b.addEventListener('click',()=>tecla(b.dataset.k)));
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')cerrar()});
+document.addEventListener('keydown',e=>{
+ if(!cur)return;
+ if(/^\d$/.test(e.key))tecla(e.key);
+ else if(e.key==='+')tecla('+');
+ else if(e.key==='Backspace')tecla('del');
+ else if(e.key==='Enter'){e.preventDefault();tecla('ok')}
+ else if(e.key==='Escape')tecla('cancel');
+ else return;
+ e.preventDefault();
+});
+document.addEventListener('click',e=>{const b=e.target.closest('.cell');if(b)abrir(b.dataset.id)});
+
+/* meta */
+$('fecha').value=st.fecha;$('quien').value=st.quien;
+$('fecha').addEventListener('input',e=>{st.fecha=e.target.value;save()});
+$('quien').addEventListener('change',e=>{st.quien=e.target.value;save();$('quien').classList.toggle('falta',!st.quien.trim())});
+
+/* resumen */
+const fFecha=f=>f?f.split('-').reverse().join('/'):'';
+function resumen(r){
+ const g=id=>r.v[id]?sum(r.v[id]):'-';
+ let s=`CONTEO DE STOCK ${fFecha(r.fecha)}${r.hora?' '+r.hora:''}\nContó: ${r.quien||'-'}\n\nGARRAFAS (llenas / vacías / reclamos)\n`;
+ s+=MOV.map(m=>`${m}: ${g('g|'+m+'|ll')} / ${g('g|'+m+'|va')} / ${g('g|'+m+'|re')}`).join('\n');
+ s+=`\nTOTAL: `+GC.map(([c])=>MOV.reduce((a,m)=>a+(r.v['g|'+m+'|'+c]?sum(r.v['g|'+m+'|'+c]):0),0)).join(' / ');
+ s+=`\n\nTUBOS (llenos / vacíos)\n`+TUB.map(t=>`${t}: ${g('t|'+t+'|ll')} / ${g('t|'+t+'|va')}`).join('\n');
+ return s;
+}
+function aviso(t,bien){$('aviso').textContent=t;$('aviso').className=bien?'bien':''}
+function copiar(txt){
+ try{navigator.clipboard.writeText(txt).then(()=>aviso('Resumen copiado. Pegalo en WhatsApp o donde quieras.',1),()=>aviso('No se pudo copiar automáticamente.'))}catch(e){aviso('No se pudo copiar automáticamente.')}
+}
+$('copiar').addEventListener('click',()=>copiar(resumen(st)));
+
+$('guardar').addEventListener('click',()=>{
+ const falt=CELLS.filter(c=>!lleno(c.id));
+ const msg=[];
+ if(!st.quien.trim())msg.push('quién contó');
+ if(!st.fecha)msg.push('la fecha');
+ if(falt.length)msg.push(falt.length+' casilla'+(falt.length>1?'s':'')+' sin completar ('+falt.slice(0,4).map(c=>c.fila+' '+c.col.toLowerCase()).join(', ')+(falt.length>4?'…':'')+')');
+ if(msg.length){aviso('Falta: '+msg.join(' · ')+'. Si no hay nada, poné 0.');if(falt.length)abrir(falt[0].id);return}
+ const d=new Date();
+ hist.unshift({fecha:st.fecha,hora:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),quien:st.quien.trim(),v:{...st.v}});
+ sv(KH,hist);
+ st={fecha:hoy(),quien:'',v:{}};save();
+ $('fecha').value=st.fecha;$('quien').value='';
+ render();aviso('Conteo guardado. Abajo lo tenés en el historial.',1);
+});
+let confirmar=false;
+$('limpiar').addEventListener('click',()=>{
+ if(!confirmar){confirmar=true;$('limpiar').textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{confirmar=false;$('limpiar').textContent='Empezar de nuevo'},3000);return}
+ confirmar=false;$('limpiar').textContent='Empezar de nuevo';
+ st={fecha:hoy(),quien:'',v:{}};save();$('fecha').value=st.fecha;$('quien').value='';render();aviso('Planilla en blanco.',1);
+});
+
+/* historial */
+let abierto=-1,borrar=-1;
+function renderHist(){
+ if(!hist.length){$('hl').innerHTML='<p class="vac">Todavía no hay conteos guardados.</p>';return}
+ $('hl').innerHTML=hist.map((r,i)=>{
+  const tl=MOV.reduce((a,m)=>a+sum(r.v['g|'+m+'|ll']),0),tv=MOV.reduce((a,m)=>a+sum(r.v['g|'+m+'|va']),0);
+  return `<div class="hi"><div><div class="q">${esc(fFecha(r.fecha))} · ${esc(r.hora)} — ${esc(r.quien)}</div><div class="n">${tl} llenas · ${tv} vacías</div></div>
+  <div class="bs"><button class="btn chico" data-a="ver" data-i="${i}">${abierto===i?'Ocultar':'Ver'}</button><button class="btn chico" data-a="cop" data-i="${i}">Copiar</button><button class="btn chico" data-a="del" data-i="${i}">${borrar===i?'¿Borrar?':'Borrar'}</button></div>
+  ${abierto===i?`<pre>${esc(resumen(r))}</pre>`:''}</div>`;
+ }).join('');
+}
+$('hl').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
+ if(b.dataset.a==='ver'){abierto=abierto===i?-1:i;renderHist()}
+ if(b.dataset.a==='cop')copiar(resumen(hist[i]));
+ if(b.dataset.a==='del'){if(borrar===i){hist.splice(i,1);sv(KH,hist);borrar=-1;abierto=-1}else borrar=i;renderHist()}
+});
+$('excel').addEventListener('click',()=>{
+ if(!hist.length){aviso('No hay conteos guardados para exportar.');return}
+ const cols=['Fecha','Hora','Quién contó',...CELLS.map(c=>c.fila+' - '+c.col)];
+ const q=x=>'"'+String(x).replace(/"/g,'""')+'"';
+ const rows=hist.map(r=>[fFecha(r.fecha),r.hora,r.quien,...CELLS.map(c=>r.v[c.id]?sum(r.v[c.id]):'')]);
+ const csv='﻿'+[cols,...rows].map(r=>r.map(q).join(';')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='conteos_stock_'+hoy()+'.csv';document.body.appendChild(a);a.click();a.remove();
+});
+
+render();
+}
+</script>
+</body>
+</html>
