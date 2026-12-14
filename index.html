@@ -325,9 +325,6 @@ function tecla(k){
    else if(st.auto[otro]&&!enTope(m)){delete st.v[otro];delete st.auto[otro]}
   }
   save();render();
-  const i=CELLS.findIndex(c=>c.id===cur);
-  const sig=CELLS.slice(i+1).find(c=>!lleno(c.id)&&!opcional(c.id)&&!ausente(c.id));
-  if(b&&sig){abrir(sig.id);return}
   cerrar();return;
  }
  pintar();
