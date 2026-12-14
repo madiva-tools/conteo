@@ -28,7 +28,7 @@ header p{margin:6px 0 0;color:#e8f6ff;font-size:15px}
 .meta input,.meta select{width:100%;font:inherit;font-size:17px;padding:11px 12px;border-radius:8px;border:2px solid #fff;background:#fff;color:var(--ink)}
 .meta .falta{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
 .prog{grid-column:1/-1;display:flex;align-items:center;gap:14px}
-.bar{flex:1;height:12px;background:rgba(255,255,255,.35);border-radius:6px;overflow:hidden}
+.bar{flex:1;height:12px;background:rgba(0,40,70,.25);border-radius:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--red);width:0;transition:width .25s}
 .bar.lleno i{background:#fff}
 .prog{color:#fff}
@@ -45,7 +45,7 @@ header p{margin:6px 0 0;color:#e8f6ff;font-size:15px}
    <div><label for="fecha">Fecha</label><input id="fecha" type="date"></div>
    <div><label for="quien">Quién contó</label><select id="quien"><option value="">Elegir…</option><option>ETCHECOPAR, NATALIA</option><option>MIRANDA, MAURO</option><option>ROMAÑUK, MAURO</option><option>SILVA, OMAR</option><option>MACHIN, MARCELO</option><option>OSORES, GABRIEL</option><option>ALVAREZ, MARIO</option><option>RUIZ DIAZ, DIEGO</option><option>ARCE, DANIEL</option><option>PINTOS, JENRY</option><option>SOLLA, WALTER</option><option>FERRERO, FRANCO</option><option>DE LOS SANTOS, CARLOS</option><option>BARRETO, NICHOLAS</option><option>PIRICOV, PABLO</option></select></div>
   </div>
-  <div class="prog"><div class="bar" id="bar"><i></i></div><b id="progTxt">0 de 27</b></div>
+  <div class="prog"><div class="bar" id="bar"><i></i></div><b id="progTxt"></b></div>
  </div>
 </header>
 
@@ -64,6 +64,8 @@ main{padding:20px 0 8px}
 .cell .v{font-size:28px;font-weight:800;line-height:1;color:var(--ink)}
 .cell .x{font-size:12px;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cell.vacia .v{color:var(--red);font-size:15px;font-weight:600}
+.cell.opc{border:2px dashed var(--line)}
+.cell.opc .v{color:var(--soft);font-size:22px}
 .cell.ok{border:2px solid var(--cel);background:var(--cel2)}
 .cell.tope{border-color:var(--red)}
 .cell .x.auto{color:var(--red);font-weight:600}
@@ -114,11 +116,15 @@ main{padding:20px 0 8px}
 .hi .bs{display:flex;gap:6px;flex-wrap:wrap}
 .hi pre{grid-column:1/-1;margin:6px 0 0;background:#fff;border:1px solid var(--line);padding:10px;border-radius:8px;white-space:pre-wrap;font:14px/1.45 ui-monospace,Consolas,monospace}
 .vac{color:var(--soft)}
+.est{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:20px;font-size:13px;font-weight:600}
+.est.ok{background:var(--cel2);color:#0b6e9e}
+.est.no{background:#fde3e1;color:var(--red)}
+.btn.pend{border-color:var(--red);color:var(--red)}
 </style>
 <section class="hist"><div class="wrap">
  <h2>Conteos guardados</h2>
- <p class="sub">Quedan guardados en esta computadora o celular.</p>
- <div class="bar2"><button class="btn chico" id="excel">Descargar Excel (CSV)</button></div>
+ <p class="sub">Quedan guardados en este celular y se envían solos a la planilla de Google Sheets.</p>
+ <div class="bar2"><button class="btn chico" id="excel">Descargar Excel (CSV)</button><button class="btn chico pend" id="reenviar" hidden>Enviar pendientes a la planilla</button></div>
  <div class="hl" id="hl"></div>
 </div></section>
 
@@ -173,6 +179,9 @@ const CELLS=[];
 MOV.forEach(m=>GC.forEach(([c,n])=>CELLS.push({id:'g|'+m+'|'+c,fila:m,col:'Garrafas '+n.toLowerCase()})));
 TUB.forEach(t=>TC.forEach(([c,n])=>CELLS.push({id:'t|'+t+'|'+c,fila:t,col:n})));
 const KD='madiva_conteo_borrador',KH='madiva_conteo_historial';
+/* Google Sheets: URL de la aplicación web del Apps Script */
+const URL_SHEET='https://script.google.com/macros/s/AKfycbxGj6E-C3e_HW0XaUBsXc1GBCCZKpes30CZW09kOd_KjuRzi806VY9wT1hQrcWM2k4M/exec';
+const hayURL=()=>/^https:\/\/script\.google\.com\//.test(URL_SHEET);
 const $=s=>document.getElementById(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -180,14 +189,18 @@ const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){retu
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let st=ld(KD,null)||{fecha:hoy(),quien:'',v:{}};
 let hist=ld(KH,[]);
+hist.forEach(r=>{if(!r.id)r.id=(r.fecha||'')+'-'+(r.hora||'')+'-'+Math.random().toString(36).slice(2,7)});
 const parts=e=>(e||'').split('+').filter(x=>x!=='').map(Number);
 const sum=e=>parts(e).reduce((a,b)=>a+b,0);
 const lleno=id=>parts(st.v[id]).length>0;
+/* reclamos de los móviles: opcionales (vacío = 0) */
+const opcional=id=>id.startsWith('g|MOVIL')&&id.endsWith('|re');
+const REQ=CELLS.filter(c=>!opcional(c.id));
 const fmtE=e=>(e||'').split('+').join(' + ');
 
 function cellHTML(id){
  const e=st.v[id];
- if(!parts(e).length) return `<button class="cell vacia" data-id="${esc(id)}"><span class="v">Falta</span></button>`;
+ if(!parts(e).length) return opcional(id)?`<button class="cell opc" data-id="${esc(id)}"><span class="v">0</span><span class="x">opcional</span></button>`:`<button class="cell vacia" data-id="${esc(id)}"><span class="v">Falta</span></button>`;
  const p=parts(e);
  const m=id.split('|')[1],c=id.split('|')[2],tope=c!=='re'&&enTope(m);
  const auto=st.auto&&st.auto[id];
@@ -201,10 +214,10 @@ function render(){
  let t=`<div></div>${TC.map(([,n])=>`<div class="th">${n}</div>`).join('')}`;
  t+=TUB.map(m=>`<div class="rn">${esc(m.replace('TUBOS ',''))}</div>`+TC.map(([c])=>cellHTML('t|'+m+'|'+c)).join('')).join('');
  $('tbT').innerHTML=t;
- const n=CELLS.filter(c=>lleno(c.id)).length;
- $('progTxt').textContent=n+' de '+CELLS.length+' casillas';
- $('bar').firstElementChild.style.width=(n/CELLS.length*100)+'%';
- $('bar').classList.toggle('lleno',n===CELLS.length);
+ const n=REQ.filter(c=>lleno(c.id)).length;
+ $('progTxt').textContent=n+' de '+REQ.length+' casillas';
+ $('bar').firstElementChild.style.width=(n/REQ.length*100)+'%';
+ $('bar').classList.toggle('lleno',n===REQ.length);
  $('quien').classList.toggle('falta',!st.quien.trim());
  renderHist();
 }
@@ -246,7 +259,7 @@ function tecla(k){
   }
   save();render();
   const i=CELLS.findIndex(c=>c.id===cur);
-  const sig=CELLS.slice(i+1).find(c=>!lleno(c.id));
+  const sig=CELLS.slice(i+1).find(c=>!lleno(c.id)&&!opcional(c.id));
   if(b&&sig){abrir(sig.id);return}
   cerrar();return;
  }
@@ -275,7 +288,7 @@ $('quien').addEventListener('change',e=>{st.quien=e.target.value;save();$('quien
 /* resumen */
 const fFecha=f=>f?f.split('-').reverse().join('/'):'';
 function resumen(r){
- const g=id=>r.v[id]?sum(r.v[id]):'-';
+ const g=id=>r.v[id]?sum(r.v[id]):(opcional(id)?0:'-');
  let s=`CONTEO DE STOCK ${fFecha(r.fecha)}${r.hora?' '+r.hora:''}\nContó: ${r.quien||'-'}\n\nGARRAFAS (llenas / vacías / reclamos)\n`;
  s+=MOV.map(m=>`${m}: ${g('g|'+m+'|ll')} / ${g('g|'+m+'|va')} / ${g('g|'+m+'|re')}`).join('\n');
  s+=`\nTOTAL: `+GC.map(([c])=>MOV.reduce((a,m)=>a+(r.v['g|'+m+'|'+c]?sum(r.v['g|'+m+'|'+c]):0),0)).join(' / ');
@@ -289,15 +302,17 @@ function copiar(txt){
 $('copiar').addEventListener('click',()=>copiar(resumen(st)));
 
 $('guardar').addEventListener('click',()=>{
- const falt=CELLS.filter(c=>!lleno(c.id));
+ const falt=REQ.filter(c=>!lleno(c.id));
  const msg=[];
  if(!st.quien.trim())msg.push('quién contó');
  if(!st.fecha)msg.push('la fecha');
  if(falt.length)msg.push(falt.length+' casilla'+(falt.length>1?'s':'')+' sin completar ('+falt.slice(0,4).map(c=>c.fila+' '+c.col.toLowerCase()).join(', ')+(falt.length>4?'…':'')+')');
  if(msg.length){aviso('Falta: '+msg.join(' · ')+'. Si no hay nada, poné 0.');if(falt.length)abrir(falt[0].id);return}
  const d=new Date();
- hist.unshift({fecha:st.fecha,hora:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),quien:st.quien.trim(),v:{...st.v}});
+ const reg={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),fecha:st.fecha,hora:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),quien:st.quien.trim(),v:{...st.v},enviado:false};
+ hist.unshift(reg);
  sv(KH,hist);
+ enviar(reg);
  st={fecha:hoy(),quien:'',v:{},auto:{}};save();
  $('fecha').value=st.fecha;$('quien').value='';
  render();aviso('Conteo guardado. Abajo lo tenés en el historial.',1);
@@ -312,10 +327,13 @@ $('limpiar').addEventListener('click',()=>{
 /* historial */
 let abierto=-1,borrar=-1;
 function renderHist(){
+ const np=hist.filter(r=>!r.enviado).length;
+ $('reenviar').hidden=!(hayURL()&&np);
+ if(np)$('reenviar').textContent='Enviar '+np+' pendiente'+(np>1?'s':'')+' a la planilla';
  if(!hist.length){$('hl').innerHTML='<p class="vac">Todavía no hay conteos guardados.</p>';return}
  $('hl').innerHTML=hist.map((r,i)=>{
   const tl=MOV.reduce((a,m)=>a+sum(r.v['g|'+m+'|ll']),0),tv=MOV.reduce((a,m)=>a+sum(r.v['g|'+m+'|va']),0);
-  return `<div class="hi"><div><div class="q">${esc(fFecha(r.fecha))} · ${esc(r.hora)} — ${esc(r.quien)}</div><div class="n">${tl} llenas · ${tv} vacías</div></div>
+  return `<div class="hi"><div><div class="q">${esc(fFecha(r.fecha))} · ${esc(r.hora)} — ${esc(r.quien)}</div><div class="n">${tl} llenas · ${tv} vacías ${r.enviado?'<span class="est ok">✓ en la planilla</span>':hayURL()?'<span class="est no">pendiente de enviar</span>':''}</div></div>
   <div class="bs"><button class="btn chico" data-a="ver" data-i="${i}">${abierto===i?'Ocultar':'Ver'}</button><button class="btn chico" data-a="cop" data-i="${i}">Copiar</button><button class="btn chico" data-a="del" data-i="${i}">${borrar===i?'¿Borrar?':'Borrar'}</button></div>
   ${abierto===i?`<pre>${esc(resumen(r))}</pre>`:''}</div>`;
  }).join('');
@@ -330,12 +348,40 @@ $('excel').addEventListener('click',()=>{
  if(!hist.length){aviso('No hay conteos guardados para exportar.');return}
  const cols=['Fecha','Hora','Quién contó',...CELLS.map(c=>c.fila+' - '+c.col)];
  const q=x=>'"'+String(x).replace(/"/g,'""')+'"';
- const rows=hist.map(r=>[fFecha(r.fecha),r.hora,r.quien,...CELLS.map(c=>r.v[c.id]?sum(r.v[c.id]):'')]);
+ const rows=hist.map(r=>[fFecha(r.fecha),r.hora,r.quien,...CELLS.map(c=>r.v[c.id]?sum(r.v[c.id]):(opcional(c.id)?0:''))]);
  const csv='﻿'+[cols,...rows].map(r=>r.map(q).join(';')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='conteos_stock_'+hoy()+'.csv';document.body.appendChild(a);a.click();a.remove();
 });
 
+/* envío a Google Sheets */
+const tot=(r,c)=>MOV.reduce((a,m)=>a+sum(r.v['g|'+m+'|'+c]),0);
+function filaSheet(r){
+ const columnas=['ID','Fecha','Hora','Quién contó',...CELLS.map(c=>c.fila+' - '+c.col),'Total llenas','Total vacías','Total reclamos','Detalle de sumas'];
+ const det=CELLS.filter(c=>parts(r.v[c.id]).length>1).map(c=>c.fila+' '+c.col.toLowerCase()+': '+parts(r.v[c.id]).join('+')).join(' | ');
+ const fila=[r.id,fFecha(r.fecha),r.hora,r.quien,...CELLS.map(c=>r.v[c.id]?sum(r.v[c.id]):0),tot(r,'ll'),tot(r,'va'),tot(r,'re'),det];
+ return {id:r.id,columnas,fila};
+}
+let enviando=false;
+async function enviar(r){
+ if(!hayURL()||r.enviado)return false;
+ try{
+  const res=await fetch(URL_SHEET,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(filaSheet(r))});
+  const j=await res.json();
+  if(j.ok){r.enviado=true;sv(KH,hist);renderHist();aviso('Conteo guardado y enviado a la planilla.',1);return true}
+ }catch(e){}
+ renderHist();aviso('Conteo guardado en el celular. No se pudo enviar a la planilla: queda pendiente y se reintenta solo.');
+ return false;
+}
+async function enviarPendientes(){
+ if(enviando||!hayURL())return;enviando=true;
+ for(const r of hist.filter(x=>!x.enviado).reverse()){if(!(await enviar(r)))break}
+ enviando=false;
+}
+$('reenviar').addEventListener('click',enviarPendientes);
+window.addEventListener('online',enviarPendientes);
+
 render();
+enviarPendientes();
 }
 </script>
 </body>
