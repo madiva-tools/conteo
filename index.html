@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Conteo de stock diario</title>
-<meta name="claude:search" content="Planilla de conteo diario de stock de garrafas para el puesto: llenas, vacías y reclamos por pista y por móvil, más tubos fase, comunes y propano. Cada casilla suma por partes con un teclado tipo calculadora. Guarda el historial de conteos, controla que no quede nada sin completar y copia un resumen o lo exporta a Excel.">
+<meta name="claude:search" content="Planilla de conteo diario de stock de garrafas para el puesto: llenas y vacías por pista y por móvil, con opción de poner una fila en cero,, más tubos fase, comunes y propano. Cada casilla suma por partes con un teclado tipo calculadora. Guarda el historial de conteos, controla que no quede nada sin completar y copia un resumen o lo exporta a Excel.">
 <style>
 :root{color-scheme:light;--bg:#eaf6fd;--panel:#fff;--ink:#0b2f4a;--soft:#5a7487;--line:#b8dcf0;--cel:#1e9bd7;--cel2:#d4edfa;--red:#e3241b}
 *{box-sizing:border-box;min-width:0}
@@ -81,6 +81,8 @@ main{padding:20px 0 8px}
 .cell.aus{border:2px solid var(--line);background:#f1f4f6;cursor:default}
 .cell.aus .v{color:var(--soft);font-size:20px}
 .cell .x.def{color:#0b6e9e;font-weight:600}
+.cero{min-height:58px;border-radius:9px;border:2px dashed var(--soft);background:#fff;color:var(--soft);font-size:14px;font-weight:700;padding:4px}
+.cero.on{border:2px solid var(--red);background:var(--red);color:#fff}
 .tog{display:inline-block;margin-top:4px;min-height:32px;padding:2px 10px;border-radius:7px;border:2px solid var(--red);background:#fff;color:var(--red);font-size:12px;font-weight:700}
 .tog.on{background:var(--red);color:#fff}
 .rn.ausente{color:var(--soft)}
@@ -210,7 +212,7 @@ function maxDe(id,otroValor){
  return Math.max(0,Math.floor(cap[iThis]*(1-o/cap[iOtro])+1e-9));
 }
 const enTope=m=>{const cap=CAP[m];if(!cap)return false;return sum(st.v['g|'+m+'|ll'])/cap[0]+sum(st.v['g|'+m+'|va'])/cap[1]>=1-1e-9};
-const GC=[['ll','Llenas'],['va','Vacías'],['re','Reclamos']];
+const GC=[['ll','Llenas'],['va','Vacías']];
 /* móviles que por defecto están en el local con 24 llenas */
 const DEF=['MOVIL 4759','MOVIL 4610','MOVIL 9186','MOVIL 7032'];
 const NOMBRES=['ETCHECOPAR, NATALIA','MIRANDA, MAURO','ROMAÑUK, MAURO','SILVA, OMAR','MACHIN, MARCELO','ALVAREZ, MARIO','RUIZ DIAZ, DIEGO','ARCE, DANIEL','PINTOS, JENRY','SOLLA, WALTER','FERRERO, FRANCO','DE LOS SANTOS, CARLOS','BARRETO, NICHOLAS','PIRICOV, PABLO'];
@@ -230,11 +232,12 @@ const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 function nuevo(){
- const n={fecha:hoy(),quien:'',v:{},auto:{},def:{},aus:{},empezado:false};
+ const n={ver:5,fecha:hoy(),quien:'',v:{},auto:{},def:{},aus:{},empezado:false};
  DEF.forEach(m=>{n.v['g|'+m+'|ll']='24';n.def['g|'+m+'|ll']=1;n.v['g|'+m+'|va']='0';n.auto['g|'+m+'|va']=1});
  return n;
 }
-let st=ld(KD,null)||nuevo();
+let st=ld(KD,null);
+if(!st||st.ver!==5){const o=st;st=nuevo();if(o&&o.empezado){st.quien=o.quien||'';st.fecha=o.fecha||st.fecha}}
 st.auto=st.auto||{};st.def=st.def||{};st.aus=st.aus||{};
 let hist=ld(KH,[]);
 hist.forEach(r=>{if(!r.id)r.id=(r.fecha||'')+'-'+(r.hora||'')+'-'+Math.random().toString(36).slice(2,7)});
@@ -242,10 +245,10 @@ const parts=e=>(e||'').split('+').filter(x=>x!=='').map(Number);
 const sum=e=>parts(e).reduce((a,b)=>a+b,0);
 const lleno=id=>parts(st.v[id]).length>0;
 /* reclamos de los móviles: opcionales (vacío = 0) */
-const opcional=id=>id.startsWith('g|MOVIL')&&id.endsWith('|re');
+const opcional=id=>false;
 const ausente=(id,r)=>{const m=id.split('|')[1];return !!((r||st).aus||{})[m]};
 const req=()=>CELLS.filter(c=>!opcional(c.id)&&!ausente(c.id));
-/* kilos: garrafas (llenas, vacías, reclamos) x13 · tubos (llenos, vacíos) x45 — sin móviles fuera del local */
+/* kilos: garrafas (llenas, vacías) x13 · tubos (llenos, vacíos) x45 — sin móviles fuera del local */
 function kilos(r){
  let g=0,t=0;
  CELLS.forEach(c=>{if(ausente(c.id,r))return;const n=sum(r.v[c.id]);if(c.id[0]==='g')g+=n;else t+=n});
@@ -255,7 +258,7 @@ const fmtE=e=>(e||'').split('+').join(' + ');
 
 function cellHTML(id){
  const e=st.v[id];
- if(ausente(id)) return `<button class="cell aus" data-id="${esc(id)}" disabled><span class="v">—</span><span class="x">no está</span></button>`;
+ if(ausente(id)) return `<button class="cell aus" data-id="${esc(id)}" disabled><span class="v">0</span><span class="x">en cero</span></button>`;
  if(!parts(e).length) return opcional(id)?`<button class="cell opc" data-id="${esc(id)}"><span class="v">0</span><span class="x">opcional</span></button>`:`<button class="cell vacia" data-id="${esc(id)}"><span class="v">Falta</span></button>`;
  const p=parts(e);
  const m=id.split('|')[1],c=id.split('|')[2],tope=c!=='re'&&enTope(m);
@@ -263,9 +266,9 @@ function cellHTML(id){
  return `<button class="cell ok${tope?' tope':''}" data-id="${esc(id)}"><span class="v">${sum(e)}</span>${st.def[id]?`<span class="x def">por defecto</span>`:auto?`<span class="x auto">auto · móvil lleno</span>`:p.length>1?`<span class="x">${esc(p.join('+'))}</span>`:tope?`<span class="x auto">al tope</span>`:''}</button>`;
 }
 function render(){
- let g=`<div></div>${GC.map(([,n])=>`<div class="th">${n}</div>`).join('')}`;
- g+=MOV.map(m=>`<div class="rn${st.aus[m]?' ausente':''}">${esc(m)}${DEF.includes(m)?`<br><button class="tog${st.aus[m]?' on':''}" data-aus="${esc(m)}">${st.aus[m]?'No está en el local ✓':'No está en el local'}</button>`:''}${CAP[m]?`<small>máx ${CAP[m][0]===CAP[m][1]?CAP[m][0]+' garrafas':CAP[m][0]+' llenas · '+CAP[m][1]+' vacías'}</small>`:''}</div>`+GC.map(([c])=>cellHTML('g|'+m+'|'+c)).join('')).join('');
- g+=`<div class="rn tot">Total</div>`+GC.map(([c])=>`<div class="t tot">${MOV.reduce((a,m)=>a+sum(st.v['g|'+m+'|'+c]),0)}</div>`).join('');
+ let g=`<div></div>${GC.map(([,n])=>`<div class="th">${n}</div>`).join('')}<div class="th">En cero</div>`;
+ g+=MOV.map(m=>`<div class="rn${st.aus[m]?' ausente':''}">${esc(m)}${CAP[m]?`<small>máx ${CAP[m][0]===CAP[m][1]?CAP[m][0]+' garrafas':CAP[m][0]+' llenas · '+CAP[m][1]+' vacías'}</small>`:''}</div>`+GC.map(([c])=>cellHTML('g|'+m+'|'+c)).join('')+`<button class="cero${st.aus[m]?' on':''}" data-aus="${esc(m)}">${st.aus[m]?'En cero ✓':'Poner en cero'}</button>`).join('');
+ g+=`<div class="rn tot">Total</div>`+GC.map(([c])=>`<div class="t tot">${MOV.reduce((a,m)=>a+sum(st.v['g|'+m+'|'+c]),0)}</div>`).join('')+'<div></div>';
  $('tbG').innerHTML=g;
  let t=`<div></div>${TC.map(([,n])=>`<div class="th">${n}</div>`).join('')}`;
  t+=TUB.map(m=>`<div class="rn">${esc(m.replace('TUBOS ',''))}</div>`+TC.map(([c])=>cellHTML('t|'+m+'|'+c)).join('')).join('');
@@ -282,7 +285,7 @@ function render(){
   <div><div class="lab">${pas?'Pasados por':'Disponible'}</div><div class="est2">${Math.abs(dif).toLocaleString('es-UY')} kg</div></div>
   <div><div class="lab">Ocupado</div><div class="num">${Math.round(k.kg/HABILITACION*100)}%</div></div>
   <div class="mt"><i style="width:${Math.min(100,k.kg/HABILITACION*100)}%"></i></div>
-  <div class="det">${k.g} garrafas × ${KG_GARRAFA} kg = ${(k.g*KG_GARRAFA).toLocaleString('es-UY')} kg · ${k.t} tubos × ${KG_TUBO} kg = ${(k.t*KG_TUBO).toLocaleString('es-UY')} kg${Object.keys(st.aus).filter(m=>st.aus[m]).length?' · sin contar móviles fuera del local':''}</div>`;
+  <div class="det">${k.g} garrafas × ${KG_GARRAFA} kg = ${(k.g*KG_GARRAFA).toLocaleString('es-UY')} kg · ${k.t} tubos × ${KG_TUBO} kg = ${(k.t*KG_TUBO).toLocaleString('es-UY')} kg</div>`;
  renderHist();
 }
 function save(){sv(KD,st)}
@@ -345,7 +348,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-aus]');
  if(t){const m=t.dataset.aus;
-  if(st.aus[m]){delete st.aus[m];st.v['g|'+m+'|ll']='24';st.def['g|'+m+'|ll']=1;st.v['g|'+m+'|va']='0';st.auto['g|'+m+'|va']=1}
+  if(st.aus[m]){delete st.aus[m];if(DEF.includes(m)){st.v['g|'+m+'|ll']='24';st.def['g|'+m+'|ll']=1;st.v['g|'+m+'|va']='0';st.auto['g|'+m+'|va']=1}}
   else{st.aus[m]=1;GC.forEach(([c])=>{const id='g|'+m+'|'+c;delete st.v[id];delete st.auto[id];delete st.def[id]})}
   save();render();return}
  const b=e.target.closest('.cell');if(b&&!b.disabled)abrir(b.dataset.id)});
@@ -369,8 +372,8 @@ const fFecha=f=>f?f.split('-').reverse().join('/'):'';
 function resumen(r){
  const g=id=>r.v[id]?sum(r.v[id]):(opcional(id)?0:'-');
  const au=r.aus||{};
- let s=`CONTEO DE STOCK ${fFecha(r.fecha)}${r.hora?' '+r.hora:''}\nContó: ${r.quien||'-'}\n\nGARRAFAS (llenas / vacías / reclamos)\n`;
- s+=MOV.map(m=>au[m]?`${m}: NO ESTÁ EN EL LOCAL`:`${m}: ${g('g|'+m+'|ll')} / ${g('g|'+m+'|va')} / ${g('g|'+m+'|re')}`).join('\n');
+ let s=`CONTEO DE STOCK ${fFecha(r.fecha)}${r.hora?' '+r.hora:''}\nContó: ${r.quien||'-'}\n\nGARRAFAS (llenas / vacías)\n`;
+ s+=MOV.map(m=>au[m]?`${m}: 0 / 0 (en cero)`:`${m}: ${g('g|'+m+'|ll')} / ${g('g|'+m+'|va')}`).join('\n');
  s+=`\nTOTAL: `+GC.map(([c])=>MOV.reduce((a,m)=>a+(r.v['g|'+m+'|'+c]?sum(r.v['g|'+m+'|'+c]):0),0)).join(' / ');
  s+=`\n\nTUBOS (llenos / vacíos)\n`+TUB.map(t=>`${t}: ${g('t|'+t+'|ll')} / ${g('t|'+t+'|va')}`).join('\n');
  const k=kilos(r),dif=k.kg-HABILITACION;
@@ -427,7 +430,7 @@ $('excel').addEventListener('click',()=>{
  if(!hist.length){aviso('No hay conteos guardados para exportar.');return}
  const cols=['Fecha','Hora','Quién contó',...CELLS.map(c=>c.fila+' - '+c.col),'Total kg'];
  const q=x=>'"'+String(x).replace(/"/g,'""')+'"';
- const rows=hist.map(r=>[fFecha(r.fecha),r.hora,r.quien,...CELLS.map(c=>ausente(c.id,r)?'no está':r.v[c.id]?sum(r.v[c.id]):(opcional(c.id)?0:'')),kilos(r).kg]);
+ const rows=hist.map(r=>[fFecha(r.fecha),r.hora,r.quien,...CELLS.map(c=>ausente(c.id,r)?0:r.v[c.id]?sum(r.v[c.id]):(opcional(c.id)?0:'')),kilos(r).kg]);
  const csv='﻿'+[cols,...rows].map(r=>r.map(q).join(';')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='conteos_stock_'+hoy()+'.csv';document.body.appendChild(a);a.click();a.remove();
 });
@@ -435,10 +438,10 @@ $('excel').addEventListener('click',()=>{
 /* envío a Google Sheets */
 const tot=(r,c)=>MOV.reduce((a,m)=>a+sum(r.v['g|'+m+'|'+c]),0);
 function filaSheet(r){
- const columnas=['ID','Fecha','Hora','Quién contó',...CELLS.map(c=>c.fila+' - '+c.col),'Total llenas','Total vacías','Total reclamos','Total kg','Pasados de 3000 kg','Móviles fuera del local','Detalle de sumas'];
+ const columnas=['ID','Fecha','Hora','Quién contó',...CELLS.map(c=>c.fila+' - '+c.col),'Total llenas','Total vacías','Total kg','Pasados de 3000 kg','En cero','Detalle de sumas'];
  const k=kilos(r),au=Object.keys(r.aus||{}).filter(m=>r.aus[m]);
  const det=CELLS.filter(c=>parts(r.v[c.id]).length>1).map(c=>c.fila+' '+c.col.toLowerCase()+': '+parts(r.v[c.id]).join('+')).join(' | ');
- const fila=[r.id,fFecha(r.fecha),r.hora,r.quien,...CELLS.map(c=>ausente(c.id,r)?'':(r.v[c.id]?sum(r.v[c.id]):0)),tot(r,'ll'),tot(r,'va'),tot(r,'re'),k.kg,Math.max(0,k.kg-HABILITACION),au.join(', '),det];
+ const fila=[r.id,fFecha(r.fecha),r.hora,r.quien,...CELLS.map(c=>ausente(c.id,r)?0:(r.v[c.id]?sum(r.v[c.id]):0)),tot(r,'ll'),tot(r,'va'),k.kg,Math.max(0,k.kg-HABILITACION),au.join(', '),det];
  return {id:r.id,columnas,fila};
 }
 let enviando=false;
