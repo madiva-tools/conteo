@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Conteo de stock diario</title>
-<meta name="claude:search" content="Planilla de conteo diario de stock de garrafas para el puesto: llenas y vacías por pista y por móvil, con opción de poner una fila en cero,, más tubos fase, comunes y propano. Cada casilla suma por partes con un teclado tipo calculadora. Guarda el historial de conteos, controla que no quede nada sin completar y copia un resumen o lo exporta a Excel.">
+<meta name="claude:search" content="Planilla de conteo diario de stock de garrafas para el puesto: llenas y vacías por pista y por móvil, con opción de poner una fila en cero,, más tubos fase, comunes y propano. Cada casilla suma por partes con un teclado tipo calculadora. Guarda un conteo por día, lo envía a una planilla y por mail, controla que no quede nada sin completar y copia un resumen o lo exporta a Excel.">
 <style>
 :root{color-scheme:light;--bg:#eaf6fd;--panel:#fff;--ink:#0b2f4a;--soft:#5a7487;--line:#b8dcf0;--cel:#1e9bd7;--cel2:#d4edfa;--red:#e3241b}
 *{box-sizing:border-box;min-width:0}
@@ -151,7 +151,7 @@ main{padding:20px 0 8px}
 #aviso.bien{color:var(--ink)}
 </style>
 <div class="acc"><div class="wrap">
- <button class="btn pri" id="guardar">Guardar conteo</button>
+ <button class="btn pri" id="guardar">Conteo revisado y cerrado ✓</button>
  <button class="btn" id="copiar">Copiar resumen</button>
  <button class="btn" id="limpiar">Empezar de nuevo</button>
  <p id="aviso"></p>
@@ -176,7 +176,7 @@ main{padding:20px 0 8px}
 .btn.pend{border-color:var(--red);color:var(--red)}
 </style>
 <section class="hist"><div class="wrap">
- <h2>Conteos guardados</h2>
+ <h2>Conteos cerrados</h2>
  <p class="sub">Quedan guardados en este celular y se envían solos a la planilla de Google Sheets.</p>
  <div class="bar2"><button class="btn chico" id="excel">Descargar Excel (CSV)</button><button class="btn chico pend" id="reenviar" hidden>Enviar pendientes a la planilla</button></div>
  <div class="hl" id="hl"></div>
@@ -194,12 +194,23 @@ main{padding:20px 0 8px}
 .disp .r{font-size:40px;font-weight:800;line-height:1.1}
 .lim{font-size:15px;font-weight:600;margin:-4px 0 10px;color:var(--soft)}
 .lim.mal{color:var(--red)}
+.pendc p{font-size:17px;margin:10px 0 16px}
+.pendc .btn{width:100%;margin-bottom:8px}
+.pnota{font-size:14px!important;color:var(--soft);margin:4px 0 0!important}
 .keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .keys button{min-height:56px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px;font-weight:600}
 .keys .mas{background:var(--cel);color:#fff;border-color:var(--cel);grid-row:span 2;font-size:30px}
 .keys .ok{background:var(--red);color:#fff;border-color:var(--red);font-size:17px}
 .keys .chi{font-size:15px}
 </style>
+<div class="ov" id="pend" role="dialog" aria-modal="true" aria-labelledby="pTit">
+ <div class="kp pendc">
+  <div class="tt" id="pTit">Quedó un conteo sin cerrar</div>
+  <p id="pTxt"></p>
+  <button class="btn pri" id="pGuardar">Revisar y cerrar ese conteo</button>
+  <p class="pnota">Hay que cerrarlo antes de empezar el conteo de hoy. Si falta alguna casilla, completala y tocá Conteo revisado y cerrado.</p>
+ </div>
+</div>
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="kTit">
  <div class="kp">
   <div class="tt" id="kTit"></div>
@@ -298,6 +309,7 @@ function render(){
  $('progTxt').textContent=n+' de '+R.length+' casillas';
  $('bar').firstElementChild.style.width=(n/R.length*100)+'%';
  $('bar').classList.toggle('lleno',n===R.length);
+ $('limpiar').hidden=!!(st.fecha&&st.fecha<hoy()&&st.mod);
  $('bQuien').textContent=st.quien;$('bFecha').textContent=fFecha(st.fecha);
  const k=kilos(st),dif=k.kg-HABILITACION,pas=dif>0;
  $('kg').className='kg'+(pas?' pasado':'');
@@ -350,7 +362,7 @@ function grabar(id,b){
   if(enTope(m)&&!parts(st.v[otro]).length){st.v[otro]='0';st.auto[otro]=1}
   else if(st.auto[otro]&&!enTope(m)){delete st.v[otro];delete st.auto[otro]}
  }
- save();render();
+ st.mod=1;save();render();
 }
 /* casillas sin calculadora: se escribe el número directo */
 document.addEventListener('focusin',e=>{if(e.target.classList.contains('inp'))setTimeout(()=>{try{e.target.select()}catch(x){}},0)});
@@ -381,7 +393,7 @@ document.addEventListener('click',e=>{
  if(t){const m=t.dataset.aus;
   if(st.aus[m]){delete st.aus[m];if(DEF.includes(m)){st.v['g|'+m+'|ll']='24';st.def['g|'+m+'|ll']=1;st.v['g|'+m+'|va']='0';st.auto['g|'+m+'|va']=1}}
   else{st.aus[m]=1;GC.forEach(([c])=>{const id='g|'+m+'|'+c;delete st.v[id];delete st.auto[id];delete st.def[id]})}
-  save();render();return}
+  st.mod=1;save();render();return}
  const b=e.target.closest('.cell');if(b&&!b.disabled&&b.dataset.id)abrir(b.dataset.id)});
 
 /* meta */
@@ -438,11 +450,13 @@ $('guardar').addEventListener('click',()=>{
  if(msg.length){aviso('Falta: '+msg.join(' · ')+'. Si no hay nada, poné 0.');if(falt.length)irA(falt[0].id);return}
  const d=new Date();
  const reg={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),fecha:st.fecha,hora:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),quien:st.quien.trim(),v:{...st.v},aus:{...st.aus},enviado:false};
+ const habia=hist.some(x=>x.fecha===reg.fecha);
+ hist=hist.filter(x=>x.fecha!==reg.fecha);
  hist.unshift(reg);
  sv(KH,hist);
  enviar(reg);
  st=nuevo();save();
- render();pantalla();aviso('Conteo guardado. Abajo lo tenés en el historial.',1);
+ render();pantalla();aviso(habia?'Conteo cerrado. Reemplaza al anterior del '+fFecha(reg.fecha)+'. Enviando…':'Conteo cerrado. Enviando a la planilla y por mail…',1);
 });
 let confirmar=false;
 $('limpiar').addEventListener('click',()=>{
@@ -480,6 +494,23 @@ $('excel').addEventListener('click',()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='conteos_stock_'+hoy()+'.csv';document.body.appendChild(a);a.click();a.remove();
 });
 
+/* mail */
+function mailHTML(r){
+ const k=kilos(r),dif=k.kg-HABILITACION,au=r.aus||{};
+ const td='style="padding:6px 10px;border:1px solid #b8dcf0"',th='style="padding:6px 10px;border:1px solid #1e9bd7;background:#1e9bd7;color:#fff;text-align:left"';
+ const n=id=>au[id.split('|')[1]]?0:(r.v[id]?sum(r.v[id]):0);
+ const filasG=MOV.map(m=>`<tr><td ${td}><b>${esc(m)}</b></td><td ${td} align="center">${n('g|'+m+'|ll')}</td><td ${td} align="center">${n('g|'+m+'|va')}</td><td ${td}>${au[m]?'en cero':''}</td></tr>`).join('');
+ const filasT=TUB.map(t=>`<tr><td ${td}><b>${esc(t)}</b></td><td ${td} align="center">${n('t|'+t+'|ll')}</td><td ${td} align="center">${n('t|'+t+'|va')}</td><td ${td}></td></tr>`).join('');
+ return `<div style="font-family:Arial,sans-serif;color:#0b2f4a">
+ <h2 style="color:#1e9bd7;margin:0 0 4px">Conteo de stock — ${esc(fFecha(r.fecha))}</h2>
+ <p style="margin:0 0 12px">Contó: <b>${esc(r.quien)}</b> · Hora: ${esc(r.hora||'')}</p>
+ <table style="border-collapse:collapse;font-size:14px"><tr><th ${th}>Garrafas</th><th ${th}>Llenas</th><th ${th}>Vacías</th><th ${th}></th></tr>${filasG}
+ <tr><td ${td}><b>TOTAL</b></td><td ${td} align="center"><b>${tot(r,'ll')}</b></td><td ${td} align="center"><b>${tot(r,'va')}</b></td><td ${td}></td></tr>
+ <tr><th ${th}>Tubos</th><th ${th}>Llenos</th><th ${th}>Vacíos</th><th ${th}></th></tr>${filasT}</table>
+ <p style="margin:14px 0 0;font-size:16px;padding:10px 12px;border-radius:8px;background:${dif>0?'#fde3e1':'#d4edfa'};color:${dif>0?'#e3241b':'#0b6e9e'}">
+ <b>${k.kg.toLocaleString('es-UY')} kg en el local</b> (habilitación ${HABILITACION.toLocaleString('es-UY')} kg) — ${dif>0?'<b>PASADOS POR '+dif.toLocaleString('es-UY')+' kg</b>':'disponible '+(-dif).toLocaleString('es-UY')+' kg'}</p>
+ </div>`;
+}
 /* envío a Google Sheets */
 const tot=(r,c)=>MOV.reduce((a,m)=>a+sum(r.v['g|'+m+'|'+c]),0);
 function filaSheet(r){
@@ -487,7 +518,7 @@ function filaSheet(r){
  const k=kilos(r),au=Object.keys(r.aus||{}).filter(m=>r.aus[m]);
  const det=CELLS.filter(c=>parts(r.v[c.id]).length>1).map(c=>c.fila+' '+c.col.toLowerCase()+': '+parts(r.v[c.id]).join('+')).join(' | ');
  const fila=[r.id,fFecha(r.fecha),r.hora,r.quien,...CELLS.map(c=>ausente(c.id,r)?0:(r.v[c.id]?sum(r.v[c.id]):0)),tot(r,'ll'),tot(r,'va'),k.kg,Math.max(0,k.kg-HABILITACION),au.join(', '),det];
- return {id:r.id,columnas,fila};
+ return {id:r.id,fecha:fFecha(r.fecha),columnas,fila,mail:{asunto:'Conteo de stock '+fFecha(r.fecha)+' — '+r.quien+(k.kg>HABILITACION?' — PASADO '+(k.kg-HABILITACION)+' kg':''),texto:resumen(r),html:mailHTML(r)}};
 }
 let enviando=false;
 async function enviar(r){
@@ -495,9 +526,9 @@ async function enviar(r){
  try{
   const res=await fetch(URL_SHEET,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(filaSheet(r))});
   const j=await res.json();
-  if(j.ok){r.enviado=true;sv(KH,hist);renderHist();aviso('Conteo guardado y enviado a la planilla.',1);return true}
+  if(j.ok){r.enviado=true;sv(KH,hist);renderHist();aviso('Conteo cerrado: grabado en la planilla'+(j.actualizado?' (reemplazó el anterior de ese día)':'')+' y enviado por mail.',1);return true}
  }catch(e){}
- renderHist();aviso('Conteo guardado en el celular. No se pudo enviar a la planilla: queda pendiente y se reintenta solo.');
+ renderHist();aviso('Conteo cerrado y guardado en el celular. No se pudo enviar a la planilla ni el mail: queda pendiente y se reintenta solo.');
  return false;
 }
 async function enviarPendientes(){
@@ -509,6 +540,12 @@ $('reenviar').addEventListener('click',enviarPendientes);
 window.addEventListener('online',enviarPendientes);
 
 render();pantalla();
+/* conteo de otro día sin guardar */
+if(st.empezado&&st.mod&&st.fecha&&st.fecha<hoy()){
+ $('pTxt').innerHTML=`Hay un conteo del <b>${esc(fFecha(st.fecha))}</b> cargado por <b>${esc(st.quien)}</b> que nunca se cerró.`;
+ $('pend').classList.add('on');
+}
+$('pGuardar').addEventListener('click',()=>{$('pend').classList.remove('on');st.empezado=true;save();render();pantalla();$('guardar').click()});
 enviarPendientes();
 }
 </script>
