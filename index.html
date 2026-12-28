@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Conteo de stock diario</title>
-<meta name="claude:search" content="Planilla de conteo diario de stock de garrafas para el puesto: llenas y vacías por pista y por móvil, con opción de poner una fila en cero,, más tubos fase, comunes y propano. Cada casilla suma por partes con un teclado tipo calculadora. Guarda un conteo por día, lo envía a una planilla y por mail, controla que no quede nada sin completar y copia un resumen o lo exporta a Excel.">
+<meta name="claude:search" content="App de conteo de stock con dos ventanas, puesto y planta. En planta se registran movimientos de vehículos y el conteo del depósito por artículo. En el puesto, planilla de conteo diario de garrafas: llenas y vacías por pista y por móvil, con opción de poner una fila en cero,, más tubos fase, comunes y propano. Cada casilla suma por partes con un teclado tipo calculadora. Guarda un conteo por día, lo envía a una planilla y por mail, controla que no quede nada sin completar y copia un resumen o lo exporta a Excel.">
 <style>
 :root{color-scheme:light;--bg:#eaf6fd;--panel:#fff;--ink:#0b2f4a;--soft:#5a7487;--line:#b8dcf0;--cel:#1e9bd7;--cel2:#d4edfa;--red:#e3241b}
 *{box-sizing:border-box;min-width:0}
@@ -62,6 +62,7 @@ body:not(.inicio) #inicio{display:none}
   </div>
   <button class="btn-emp" id="empezar">Empezar conteo ›</button>
   <p class="ini-msg" id="iniMsg"></p>
+  <button class="volver" data-ir="elegir">← Puesto / Planta</button>
  </div>
 </section>
 <header id="barra">
@@ -79,7 +80,7 @@ main{padding:20px 0 8px}
 .card{background:var(--panel);border-radius:12px;padding:16px;border:2px solid var(--line)}
 .card h2{font-size:22px;margin-bottom:12px;color:var(--cel)}
 .tb{display:grid;grid-template-columns:minmax(90px,1.1fr) repeat(3,minmax(0,1fr));gap:6px}
-.tb.t2{grid-template-columns:minmax(90px,1.1fr) repeat(2,minmax(0,1fr))}
+.tb.t2{grid-template-columns:minmax(70px,.8fr) repeat(3,minmax(0,1fr))}
 .th{font-size:13px;font-weight:600;color:var(--soft);padding:2px 4px;align-self:end}
 .rn{font-weight:700;font-size:16px;align-self:center;padding:0 4px}
 .rn small{display:block;font-weight:500;font-size:12px;color:var(--soft);line-height:1.3}
@@ -97,6 +98,7 @@ main{padding:20px 0 8px}
 .rn.ausente{color:var(--soft)}
 .cell.opc{border:2px dashed var(--line)}
 .cell.opc .v{color:var(--soft);font-size:22px}
+.cell.opc .inp::placeholder{color:var(--soft);font-size:22px;font-weight:800}
 .cell.ed{cursor:text}
 .inp{width:100%;border:0;background:transparent;text-align:center;font:inherit;font-size:28px;font-weight:800;color:var(--ink);padding:0;line-height:1.1}
 .inp:focus{outline:none}
@@ -109,6 +111,7 @@ main{padding:20px 0 8px}
 .tot{margin-top:8px}
 .t.tot{font-size:30px;font-weight:800;text-align:center;background:var(--red);color:#fff;border-radius:9px;padding:6px 0}
 .rn.tot{font-size:17px;color:var(--red)}
+.t.tot.rec{background:#fff;color:var(--red);border:2px solid var(--red)}
 </style>
 <main class="wrap">
  <div class="grid2">
@@ -203,6 +206,124 @@ main{padding:20px 0 8px}
 .keys .ok{background:var(--red);color:#fff;border-color:var(--red);font-size:17px}
 .keys .chi{font-size:15px}
 </style>
+<style>
+body:not([data-modo=elegir]) #modo{display:none}
+body:not([data-modo=puesto]) #inicio,body:not([data-modo=puesto]) #barra,body:not([data-modo=puesto]) main,body:not([data-modo=puesto]) .acc,body:not([data-modo=puesto]) #kgs,body:not([data-modo=puesto]) .hist{display:none}
+body:not([data-modo=planta]) #planta{display:none}
+#modo{min-height:100vh;background:var(--cel);color:#fff;border-bottom:6px solid var(--red);padding:34px 0}
+#modo h1{font-size:clamp(32px,5vw,52px)}
+#modo p{color:#e8f6ff;margin:8px 0 22px}
+.modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.modos button{min-height:140px;border-radius:14px;border:3px solid #fff;background:rgba(255,255,255,.12);color:#fff;text-align:left;padding:18px 20px}
+.modos b{display:block;font-size:30px;font-family:"Inter Tight","Inter",system-ui,sans-serif}
+.modos span{font-size:15px;color:#e8f6ff}
+.modos button:hover{background:#fff;color:var(--red)}
+.modos button:hover span{color:var(--ink)}
+.volver{margin-top:14px;min-height:44px;padding:0 16px;border-radius:9px;border:2px solid #fff;background:transparent;color:#fff;font-weight:700}
+</style>
+<section id="modo"><div class="wrap">
+ <h1>Conteo de stock</h1>
+ <p>MADIVA · elegí dónde estás trabajando</p>
+ <div class="modos">
+  <button data-modo="puesto"><b>Puesto</b><span>Conteo diario del puesto: pista, móviles y tubos</span></button>
+  <button data-modo="planta"><b>Planta</b><span>Movimientos de vehículos y conteo del depósito</span></button>
+ </div>
+</div></section>
+
+<style>
+#planta .pl-ini{background:var(--cel);color:#fff;padding:26px 0 30px;border-bottom:6px solid var(--red)}
+#planta .pl-ini h1{font-size:clamp(32px,5vw,52px)}
+#planta.dentro .pl-ini{display:none}
+#planta:not(.dentro) .pl-app{display:none}
+.pl-bar{background:var(--cel);color:#fff;padding:12px 0 0;border-bottom:6px solid var(--red);position:sticky;top:0;z-index:5}
+.pl-bar .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.pl-bar .tag{display:inline-block;background:var(--red);color:#fff;font-size:12px;font-weight:800;padding:2px 8px;border-radius:5px;margin-bottom:2px}
+.tabs{grid-column:1/-1;display:flex;gap:4px;margin-top:4px}
+.tabs button{flex:1;min-height:48px;border:0;border-radius:10px 10px 0 0;background:rgba(255,255,255,.2);color:#fff;font-weight:800;font-size:16px}
+.tabs button.on{background:var(--bg);color:var(--cel)}
+.pl-sec{padding:18px 0 30px}
+.pl-sec[hidden]{display:none}
+.btn-nuevo{width:100%;min-height:62px;border-radius:12px;border:0;background:var(--red);color:#fff;font-size:20px;font-weight:800}
+.vehs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.vehs button{min-height:74px;border-radius:10px;border:2px solid var(--cel);background:#fff;color:var(--ink);font-weight:800;font-size:18px;text-align:left;padding:8px 12px}
+.vehs button small{display:block;font-weight:500;font-size:12px;color:var(--soft)}
+.vehs button.sel{background:var(--cel);color:#fff}
+.vehs button.sel small{color:#e8f6ff}
+.mform{margin-top:14px}
+.mform .tb{grid-template-columns:minmax(100px,1.2fr) repeat(2,minmax(0,1fr))}
+.capac{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.capac div{flex:1;min-width:140px;border-radius:9px;padding:8px 12px;background:var(--cel2);font-weight:700}
+.capac div.mal{background:#fde3e1;color:var(--red)}
+.capac b{font-size:22px}
+.fila-btn{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.movs{display:grid;gap:8px;margin-top:14px}
+.mv{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.mv .q{font-weight:800;font-size:17px}
+.mv .n{font-size:14px;color:var(--soft)}
+.mv .d{font-size:15px}
+.dia{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.dia div{background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px}
+.dia .l{font-size:13px;color:var(--soft);font-weight:600}
+.dia .v{font-size:20px;font-weight:800}
+.ptb{grid-template-columns:minmax(100px,1.2fr) repeat(4,minmax(0,1fr))}
+.ptot{font-size:26px;font-weight:800;text-align:center;align-self:center;color:var(--red)}
+.pl-h3{font-size:20px;color:var(--cel);margin:22px 0 4px}
+.ptb .t.tot{font-size:clamp(18px,5vw,30px)}
+.ptb .rn,.tb.t2 .rn{font-size:14px;overflow-wrap:anywhere}
+</style>
+<section id="planta">
+ <div class="pl-ini"><div class="wrap">
+  <h1>Planta</h1>
+  <p class="bajada">Elegí quién está en planta. La fecha y la hora se ponen solas.</p>
+  <div class="ini-l">Quién está</div>
+  <div class="nombres" id="plNombres"></div>
+  <div class="otros" id="plOtros" hidden>
+   <input id="plBusca" type="search" placeholder="Buscar nombre…" autocomplete="off" aria-label="Buscar nombre">
+   <div class="nombres" id="plOtrosL"></div>
+  </div>
+  <button class="btn-emp" id="plEntrar">Entrar a planta ›</button>
+  <p class="ini-msg" id="plMsg"></p>
+  <button class="volver" data-ir="elegir">← Puesto / Planta</button>
+ </div></div>
+ <div class="pl-app">
+  <header class="pl-bar"><div class="wrap">
+   <div class="quien"><span class="tag">PLANTA</span><b id="plQuien"></b><span id="plFecha"></span></div>
+   <button class="btn-cam" id="plCambiar">Cambiar</button>
+   <div class="tabs"><button data-tab="mov" class="on">Movimientos</button><button data-tab="con">Conteo</button></div>
+  </div></header>
+
+  <section class="pl-sec wrap" id="secMov">
+   <button class="btn-nuevo" id="mvNuevo">+ Nuevo movimiento</button>
+   <div class="card mform" id="mvForm" hidden>
+    <h2>Nuevo movimiento</h2>
+    <div class="ini-l" style="color:var(--ink);margin-top:0">Vehículo</div>
+    <div class="vehs" id="mvVehs"></div>
+    <div id="mvDatos" hidden>
+     <div class="capac" id="mvCap"></div>
+     <div class="tb" id="mvTb"></div>
+     <div class="fila-btn"><button class="btn pri" id="mvGuardar">Guardar movimiento</button><button class="btn" id="mvCancelar">Cancelar</button></div>
+    </div>
+    <p id="mvAviso" style="font-weight:700;color:var(--red);margin:10px 0 0"></p>
+   </div>
+   <h3 class="pl-h3">Movimientos de hoy</h3>
+   <div class="dia" id="mvDia"></div>
+   <div class="movs" id="mvLista"></div>
+  </section>
+
+  <section class="pl-sec wrap" id="secCon" hidden>
+   <div class="card">
+    <h2>Conteo del depósito</h2>
+    <div class="tb ptb" id="pcTb"></div>
+   </div>
+   <div style="margin-top:16px"><div class="kg" id="pcKg"></div></div>
+   <div class="fila-btn"><button class="btn pri" id="pcCerrar">Conteo revisado y cerrado ✓</button></div>
+   <p id="pcAviso" style="font-weight:700;color:var(--red);margin:10px 0 0"></p>
+   <h3 class="pl-h3">Conteos de planta</h3>
+   <div class="movs" id="pcLista"></div>
+  </section>
+ </div>
+</section>
+
 <div class="ov" id="pend" role="dialog" aria-modal="true" aria-labelledby="pTit">
  <div class="kp pendc">
   <div class="tt" id="pTit">Quedó un conteo sin cerrar</div>
@@ -229,24 +350,27 @@ main{padding:20px 0 8px}
 {
 const MOV=['PISTA','MOVIL 4759','MOVIL 4610','MOVIL 9186','MOVIL 7032','MOVIL 4831','MOVIL 4832'];
 /* capacidad máxima: llenas / vacías. Se ocupa el lugar en proporción: llenas/maxLl + vacías/maxVa ≤ 1 */
-const CAP={'MOVIL 4759':[24,28],'MOVIL 4610':[24,28],'MOVIL 9186':[24,28],'MOVIL 7032':[24,24],'MOVIL 4831':[120,180],'MOVIL 4832':[80,80]};
+const CAP={'MOVIL 4759':[24,28],'MOVIL 4610':[24,28],'MOVIL 9186':[24,28],'MOVIL 7032':[24,24],'MOVIL 4831':[140,180],'MOVIL 4832':[80,80]};
 function maxDe(id,otroValor){
  const [,m,c]=id.split('|');const cap=CAP[m];if(!cap||c==='re')return Infinity;
  const iThis=c==='ll'?0:1,iOtro=1-iThis;
- const o=otroValor!==undefined?otroValor:sum(st.v['g|'+m+'|'+(c==='ll'?'va':'ll')]);
+ const oid='g|'+m+'|'+(c==='ll'?'va':'ll');
+ /* un valor puesto por defecto o automático no frena: se reemplaza al cargar este */
+ const o=otroValor!==undefined?otroValor:((st.def[oid]||st.auto[oid])?0:sum(st.v[oid]));
  return Math.max(0,Math.floor(cap[iThis]*(1-o/cap[iOtro])+1e-9));
 }
 const enTope=m=>{const cap=CAP[m];if(!cap)return false;return sum(st.v['g|'+m+'|ll'])/cap[0]+sum(st.v['g|'+m+'|va'])/cap[1]>=1-1e-9};
 const GC=[['ll','Llenas'],['va','Vacías']];
 /* móviles que por defecto están en el local con 24 llenas */
 const DEF=['MOVIL 4759','MOVIL 4610','MOVIL 9186','MOVIL 7032'];
-const NOMBRES=['ETCHECOPAR, NATALIA','MIRANDA, MAURO','ROMAÑUK, MAURO','SILVA, OMAR','MACHIN, MARCELO','ALVAREZ, MARIO','RUIZ DIAZ, DIEGO','ARCE, DANIEL','PINTOS, JENRY','SOLLA, WALTER','FERRERO, FRANCO','DE LOS SANTOS, CARLOS','BARRETO, NICHOLAS','PIRICOV, PABLO'];
+const NOMBRES=['ETCHECOPAR, NATALIA','MIRANDA, MAURO','ROMAÑUK, MAURO','SILVA, OMAR','MACHIN, MARCELO','ALVAREZ, MARIO','RUIZ DIAZ, DIEGO','ARCE, DANIEL','PINTOS, JENRY','SOLLA, WALTER','FERRERO, FRANCO','DE LOS SANTOS, CARLOS','BARRETO, NICHOLAS','PIRICOV, PABLO','ODELLA, RICARDO'];
 const FRECUENTES=['BARRETO, NICHOLAS','MACHIN, MARCELO','ALVAREZ, MARIO'];
 const HABILITACION=3000,KG_GARRAFA=13,KG_TUBO=45;
 const TUB=['TUBOS FASE','TUBOS COMUNES','TUBOS PROPANO'];
-const TC=[['ll','Llenos'],['va','Vacíos']];
+const TC=[['ll','Llenos'],['va','Vacíos'],['re','Reclamos']];
 const CELLS=[];
 MOV.forEach(m=>GC.forEach(([c,n])=>CELLS.push({id:'g|'+m+'|'+c,fila:m,col:'Garrafas '+n.toLowerCase()})));
+CELLS.push({id:'g|PISTA|re',fila:'PISTA',col:'Garrafas reclamos'});
 TUB.forEach(t=>TC.forEach(([c,n])=>CELLS.push({id:'t|'+t+'|'+c,fila:t,col:n})));
 const KD='madiva_conteo_borrador',KH='madiva_conteo_historial';
 /* Google Sheets: URL de la aplicación web del Apps Script */
@@ -271,7 +395,7 @@ const parts=e=>(e||'').split('+').filter(x=>x!=='').map(Number);
 const sum=e=>parts(e).reduce((a,b)=>a+b,0);
 const lleno=id=>parts(st.v[id]).length>0;
 /* reclamos de los móviles: opcionales (vacío = 0) */
-const opcional=id=>false;
+const opcional=id=>id.endsWith('|re');
 const ausente=(id,r)=>{const m=id.split('|')[1];return !!((r||st).aus||{})[m]};
 const req=()=>CELLS.filter(c=>!opcional(c.id)&&!ausente(c.id));
 /* kilos: garrafas (llenas, vacías) x13 · tubos (llenos, vacíos) x45 — sin móviles fuera del local */
@@ -288,19 +412,20 @@ function cellHTML(id){
  if(!ausente(id)&&!conCalc(id)){
   const m=id.split('|')[1],c=id.split('|')[2],has=parts(e).length,tope=has&&id[0]==='g'&&enTope(m);
   const lab=!has?'':st.def[id]?'<span class="x def">defecto</span>':st.auto[id]?'<span class="x auto">auto</span>':tope?'<span class="x auto">tope</span>':'';
-  return `<label class="cell ed ${has?'ok':'vacia'}${tope?' tope':''}"><input class="inp" data-id="${esc(id)}" value="${has?sum(e):''}" inputmode="numeric" pattern="[0-9]*" placeholder="Falta" autocomplete="off" aria-label="${esc(id.split('|')[1]+' '+(c==='ll'?'llenas':'vacías'))}">${lab}</label>`;
+  const op=opcional(id);
+  return `<label class="cell ed ${has?'ok':op?'opc':'vacia'}${tope?' tope':''}"><input class="inp" data-id="${esc(id)}" value="${has?sum(e):''}" inputmode="numeric" pattern="[0-9]*" placeholder="${op?'0':'Falta'}" autocomplete="off" aria-label="${esc(id.split('|')[1]+' '+(c==='ll'?'llenas':c==='va'?'vacías':'reclamos'))}">${op&&!has?'<span class="x">reclamos</span>':lab}</label>`;
  }
  if(ausente(id)) return `<button class="cell aus" data-id="${esc(id)}" disabled><span class="v">0</span><span class="x">en cero</span></button>`;
- if(!parts(e).length) return opcional(id)?`<button class="cell opc" data-id="${esc(id)}"><span class="v">0</span><span class="x">opcional</span></button>`:`<button class="cell vacia" data-id="${esc(id)}"><span class="v">Falta</span></button>`;
+ if(!parts(e).length) return opcional(id)?`<button class="cell opc" data-id="${esc(id)}"><span class="v">0</span><span class="x">reclamos</span></button>`:`<button class="cell vacia" data-id="${esc(id)}"><span class="v">Falta</span></button>`;
  const p=parts(e);
  const m=id.split('|')[1],c=id.split('|')[2],tope=c!=='re'&&enTope(m);
  const auto=st.auto&&st.auto[id];
  return `<button class="cell ok${tope?' tope':''}" data-id="${esc(id)}"><span class="v">${sum(e)}</span>${st.def[id]?`<span class="x def">defecto</span>`:auto?`<span class="x auto">auto</span>`:p.length>1?`<span class="x">${esc(p.join('+'))}</span>`:tope?`<span class="x auto">tope</span>`:''}</button>`;
 }
 function render(){
- let g=`<div></div>${GC.map(([,n])=>`<div class="th">${n}</div>`).join('')}<div class="th">En cero</div>`;
- g+=MOV.map(m=>`<div class="rn${st.aus[m]?' ausente':''}">${esc(m)}${CAP[m]?`<small>máx ${CAP[m][0]===CAP[m][1]?CAP[m][0]+' garrafas':CAP[m][0]+' llenas · '+CAP[m][1]+' vacías'}</small>`:''}</div>`+GC.map(([c])=>cellHTML('g|'+m+'|'+c)).join('')+`<button class="cero${st.aus[m]?' on':''}" data-aus="${esc(m)}">${st.aus[m]?'En cero ✓':'Poner en cero'}</button>`).join('');
- g+=`<div class="rn tot">Total</div>`+GC.map(([c])=>`<div class="t tot">${MOV.reduce((a,m)=>a+sum(st.v['g|'+m+'|'+c]),0)}</div>`).join('')+'<div></div>';
+ let g=`<div></div>${GC.map(([,n])=>`<div class="th">${n}</div>`).join('')}<div class="th">Reclamos / En cero</div>`;
+ g+=MOV.map(m=>`<div class="rn${st.aus[m]?' ausente':''}">${esc(m)}${CAP[m]?`<small>máx ${CAP[m][0]===CAP[m][1]?CAP[m][0]+' garrafas':CAP[m][0]+' llenas · '+CAP[m][1]+' vacías'}</small>`:''}</div>`+GC.map(([c])=>cellHTML('g|'+m+'|'+c)).join('')+(m==='PISTA'?cellHTML('g|PISTA|re'):`<button class="cero${st.aus[m]?' on':''}" data-aus="${esc(m)}">${st.aus[m]?'En cero ✓':'Poner en cero'}</button>`)).join('');
+ g+=`<div class="rn tot">Total</div>`+GC.map(([c])=>`<div class="t tot">${MOV.reduce((a,m)=>a+sum(st.v['g|'+m+'|'+c]),0)}</div>`).join('')+`<div class="t tot rec">${sum(st.v['g|PISTA|re'])}</div>`;
  $('tbG').innerHTML=g;
  let t=`<div></div>${TC.map(([,n])=>`<div class="th">${n}</div>`).join('')}`;
  t+=TUB.map(m=>`<div class="rn">${esc(m.replace('TUBOS ',''))}</div>`+TC.map(([c])=>cellHTML('t|'+m+'|'+c)).join('')).join('');
@@ -325,31 +450,30 @@ function save(){sv(KD,st)}
 
 /* teclado */
 let cur=null,buf='';
+let kctx=null;
+function abrirK(ctx){kctx=ctx;cur=ctx.id;buf=ctx.val||'';$('kTit').innerHTML=`${esc(ctx.t1)} · <span>${esc(ctx.t2)}</span>`;msgMal='';pintar();$('ov').classList.add('on')}
 function abrir(id){
- cur=id;buf=st.v[id]||'';
  const c=CELLS.find(x=>x.id===id);
- $('kTit').innerHTML=`${esc(c.fila)} · <span>${esc(c.col)}</span>`;
- pintar();$('ov').classList.add('on');
+ abrirK({id,t1:c.fila,t2:c.col,val:st.v[id]||'',max:()=>maxDe(id),ok:b=>grabar(id,b)});
 }
 let msgMal='';
 function pintar(){
  $('kE').textContent=fmtE(buf)||'Tocá los números · + para sumar otra parte';
  $('kR').textContent=parts(buf).length?sum(buf):'—';
- const mx=maxDe(cur);
+ const mx=kctx.max();
  $('kL').textContent=msgMal||(mx===Infinity?'':'Máximo para esta casilla: '+mx);
  $('kL').className='lim'+(msgMal?' mal':'');
 }
 function tecla(k){
  msgMal='';
  if(/^\d$/.test(k)){const ult=buf.split('+').pop();let nb=buf;if(ult==='0')nb=nb.slice(0,-1);if(ult.length<5)nb+=k;
-  const mx=maxDe(cur);if(sum(nb)>mx)msgMal='No puede pasar de '+mx+'. El móvil no carga más.';else buf=nb}
+  const mx=kctx.max();if(sum(nb)>mx)msgMal='No puede pasar de '+mx+'. El móvil no carga más.';else buf=nb}
  else if(k==='+'){if(buf&&!buf.endsWith('+'))buf+='+'}
  else if(k==='del')buf=buf.slice(0,-1);
  else if(k==='clr')buf='';
  else if(k==='cancel'){cerrar();return}
  else if(k==='ok'){
-  grabar(cur,buf.replace(/\+$/,''));
-  cerrar();return;
+  const kc=kctx;cerrar();kc.ok(buf.replace(/\+$/,''));return;
  }
  pintar();
 }
@@ -359,6 +483,8 @@ function grabar(id,b){
  const [g,m,c]=id.split('|');
  if(g==='g'&&CAP[m]){
   const otro='g|'+m+'|'+(c==='ll'?'va':'ll');
+  /* el otro valor era por defecto (24 llenas) y ya no entra: queda para contar */
+  if(st.def[otro]&&b&&sum(st.v[otro])/CAP[m][c==='ll'?1:0]+sum(b)/CAP[m][c==='ll'?0:1]>1+1e-9){delete st.v[otro];delete st.def[otro]}
   if(enTope(m)&&!parts(st.v[otro]).length){st.v[otro]='0';st.auto[otro]=1}
   else if(st.auto[otro]&&!enTope(m)){delete st.v[otro];delete st.auto[otro]}
  }
@@ -368,14 +494,14 @@ function grabar(id,b){
 document.addEventListener('focusin',e=>{if(e.target.classList.contains('inp'))setTimeout(()=>{try{e.target.select()}catch(x){}},0)});
 document.addEventListener('keydown',e=>{if(e.target.classList&&e.target.classList.contains('inp')&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
 document.addEventListener('change',e=>{
- const i=e.target;if(!i.classList.contains('inp'))return;
+ const i=e.target;if(!i.classList.contains('inp')||!i.dataset.id)return;
  const id=i.dataset.id,val=i.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,5);
- if(val!==''){const mx=maxDe(id);if(+val>mx){aviso(id.split('|')[1]+': no puede pasar de '+mx+'. El móvil no carga más.');i.value=parts(st.v[id]).length?sum(st.v[id]):'';i.focus();return}}
+ if(val!==''){const mx=maxDe(id);if(+val>mx){const m=id.split('|')[1],c=id.split('|')[2];aviso(m+': no puede pasar de '+mx+(mx<CAP[m][c==='ll'?0:1]?'. Con lo que ya tiene cargado no entra más: corregí primero las '+(c==='ll'?'vacías':'llenas')+'.':'. El móvil no carga más.'));i.value=parts(st.v[id]).length?sum(st.v[id]):'';i.focus();return}}
  aviso('',1);
  setTimeout(()=>{const act=document.activeElement&&document.activeElement.classList.contains('inp')?document.activeElement.dataset.id:null;grabar(id,val);if(act){const n=document.querySelector('.inp[data-id="'+CSS.escape(act)+'"]');if(n)n.focus()}},0);
 });
 function irA(id){if(conCalc(id)){abrir(id);return}const i=document.querySelector('.inp[data-id="'+CSS.escape(id)+'"]');if(i){i.scrollIntoView({block:'center'});i.focus()}}
-function cerrar(){$('ov').classList.remove('on');cur=null}
+function cerrar(){$('ov').classList.remove('on');cur=null;kctx=null}
 document.querySelectorAll('.keys button').forEach(b=>b.addEventListener('click',()=>tecla(b.dataset.k)));
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')cerrar()});
 document.addEventListener('keydown',e=>{
@@ -430,9 +556,10 @@ function resumen(r){
  const g=id=>r.v[id]?sum(r.v[id]):(opcional(id)?0:'-');
  const au=r.aus||{};
  let s=`CONTEO DE STOCK ${fFecha(r.fecha)}${r.hora?' '+r.hora:''}\nContó: ${r.quien||'-'}\n\nGARRAFAS (llenas / vacías)\n`;
- s+=MOV.map(m=>au[m]?`${m}: 0 / 0 (en cero)`:`${m}: ${g('g|'+m+'|ll')} / ${g('g|'+m+'|va')}`).join('\n');
+ const rq=id=>r.v[id]?sum(r.v[id]):0;
+ s+=MOV.map(m=>au[m]?`${m}: 0 / 0 (en cero)`:`${m}: ${g('g|'+m+'|ll')} / ${g('g|'+m+'|va')}`+(m==='PISTA'?` · reclamos ${rq('g|PISTA|re')}`:'')).join('\n');
  s+=`\nTOTAL: `+GC.map(([c])=>MOV.reduce((a,m)=>a+(r.v['g|'+m+'|'+c]?sum(r.v['g|'+m+'|'+c]):0),0)).join(' / ');
- s+=`\n\nTUBOS (llenos / vacíos)\n`+TUB.map(t=>`${t}: ${g('t|'+t+'|ll')} / ${g('t|'+t+'|va')}`).join('\n');
+ s+=`\n\nTUBOS (llenos / vacíos / reclamos)\n`+TUB.map(t=>`${t}: ${g('t|'+t+'|ll')} / ${g('t|'+t+'|va')} / ${rq('t|'+t+'|re')}`).join('\n');
  const k=kilos(r),dif=k.kg-HABILITACION;
  s+=`\n\nKILOS EN EL LOCAL: ${k.kg} kg (habilitación ${HABILITACION} kg)\n${dif>0?'PASADOS POR '+dif+' kg':'Disponible: '+(-dif)+' kg'}`;
  return s;
@@ -499,14 +626,14 @@ function mailHTML(r){
  const k=kilos(r),dif=k.kg-HABILITACION,au=r.aus||{};
  const td='style="padding:6px 10px;border:1px solid #b8dcf0"',th='style="padding:6px 10px;border:1px solid #1e9bd7;background:#1e9bd7;color:#fff;text-align:left"';
  const n=id=>au[id.split('|')[1]]?0:(r.v[id]?sum(r.v[id]):0);
- const filasG=MOV.map(m=>`<tr><td ${td}><b>${esc(m)}</b></td><td ${td} align="center">${n('g|'+m+'|ll')}</td><td ${td} align="center">${n('g|'+m+'|va')}</td><td ${td}>${au[m]?'en cero':''}</td></tr>`).join('');
- const filasT=TUB.map(t=>`<tr><td ${td}><b>${esc(t)}</b></td><td ${td} align="center">${n('t|'+t+'|ll')}</td><td ${td} align="center">${n('t|'+t+'|va')}</td><td ${td}></td></tr>`).join('');
+ const filasG=MOV.map(m=>`<tr><td ${td}><b>${esc(m)}</b></td><td ${td} align="center">${n('g|'+m+'|ll')}</td><td ${td} align="center">${n('g|'+m+'|va')}</td><td ${td} align="center">${m==='PISTA'?n('g|PISTA|re'):au[m]?'en cero':''}</td></tr>`).join('');
+ const filasT=TUB.map(t=>`<tr><td ${td}><b>${esc(t)}</b></td><td ${td} align="center">${n('t|'+t+'|ll')}</td><td ${td} align="center">${n('t|'+t+'|va')}</td><td ${td} align="center">${n('t|'+t+'|re')}</td></tr>`).join('');
  return `<div style="font-family:Arial,sans-serif;color:#0b2f4a">
  <h2 style="color:#1e9bd7;margin:0 0 4px">Conteo de stock — ${esc(fFecha(r.fecha))}</h2>
  <p style="margin:0 0 12px">Contó: <b>${esc(r.quien)}</b> · Hora: ${esc(r.hora||'')}</p>
- <table style="border-collapse:collapse;font-size:14px"><tr><th ${th}>Garrafas</th><th ${th}>Llenas</th><th ${th}>Vacías</th><th ${th}></th></tr>${filasG}
- <tr><td ${td}><b>TOTAL</b></td><td ${td} align="center"><b>${tot(r,'ll')}</b></td><td ${td} align="center"><b>${tot(r,'va')}</b></td><td ${td}></td></tr>
- <tr><th ${th}>Tubos</th><th ${th}>Llenos</th><th ${th}>Vacíos</th><th ${th}></th></tr>${filasT}</table>
+ <table style="border-collapse:collapse;font-size:14px"><tr><th ${th}>Garrafas</th><th ${th}>Llenas</th><th ${th}>Vacías</th><th ${th}>Reclamos</th></tr>${filasG}
+ <tr><td ${td}><b>TOTAL</b></td><td ${td} align="center"><b>${tot(r,'ll')}</b></td><td ${td} align="center"><b>${tot(r,'va')}</b></td><td ${td} align="center"><b>${n('g|PISTA|re')}</b></td></tr>
+ <tr><th ${th}>Tubos</th><th ${th}>Llenos</th><th ${th}>Vacíos</th><th ${th}>Reclamos</th></tr>${filasT}</table>
  <p style="margin:14px 0 0;font-size:16px;padding:10px 12px;border-radius:8px;background:${dif>0?'#fde3e1':'#d4edfa'};color:${dif>0?'#e3241b':'#0b6e9e'}">
  <b>${k.kg.toLocaleString('es-UY')} kg en el local</b> (habilitación ${HABILITACION.toLocaleString('es-UY')} kg) — ${dif>0?'<b>PASADOS POR '+dif.toLocaleString('es-UY')+' kg</b>':'disponible '+(-dif).toLocaleString('es-UY')+' kg'}</p>
  </div>`;
@@ -514,11 +641,13 @@ function mailHTML(r){
 /* envío a Google Sheets */
 const tot=(r,c)=>MOV.reduce((a,m)=>a+sum(r.v['g|'+m+'|'+c]),0);
 function filaSheet(r){
- const columnas=['ID','Fecha','Hora','Quién contó',...CELLS.map(c=>c.fila+' - '+c.col),'Total llenas','Total vacías','Total kg','Pasados de 3000 kg','En cero','Detalle de sumas'];
+ const base=CELLS.filter(c=>!opcional(c.id)),recs=CELLS.filter(c=>opcional(c.id));
+ const columnas=['ID','Fecha','Hora','Quién contó',...base.map(c=>c.fila+' - '+c.col),'Total llenas','Total vacías','Total kg','Pasados de 3000 kg','En cero','Detalle de sumas',...recs.map(c=>c.fila+' - '+c.col),'Total reclamos'];
  const k=kilos(r),au=Object.keys(r.aus||{}).filter(m=>r.aus[m]);
  const det=CELLS.filter(c=>parts(r.v[c.id]).length>1).map(c=>c.fila+' '+c.col.toLowerCase()+': '+parts(r.v[c.id]).join('+')).join(' | ');
- const fila=[r.id,fFecha(r.fecha),r.hora,r.quien,...CELLS.map(c=>ausente(c.id,r)?0:(r.v[c.id]?sum(r.v[c.id]):0)),tot(r,'ll'),tot(r,'va'),k.kg,Math.max(0,k.kg-HABILITACION),au.join(', '),det];
- return {id:r.id,fecha:fFecha(r.fecha),columnas,fila,mail:{asunto:'Conteo de stock '+fFecha(r.fecha)+' — '+r.quien+(k.kg>HABILITACION?' — PASADO '+(k.kg-HABILITACION)+' kg':''),texto:resumen(r),html:mailHTML(r)}};
+ const val=c=>ausente(c.id,r)?0:(r.v[c.id]?sum(r.v[c.id]):0);
+ const fila=[r.id,fFecha(r.fecha),r.hora,r.quien,...base.map(val),tot(r,'ll'),tot(r,'va'),k.kg,Math.max(0,k.kg-HABILITACION),au.join(', '),det,...recs.map(val),recs.reduce((a,c)=>a+val(c),0)];
+ return {tipo:'puesto',id:r.id,fecha:fFecha(r.fecha),columnas,fila,mail:{asunto:'Conteo de stock '+fFecha(r.fecha)+' — '+r.quien+(k.kg>HABILITACION?' — PASADO '+(k.kg-HABILITACION)+' kg':''),texto:resumen(r),html:mailHTML(r)}};
 }
 let enviando=false;
 async function enviar(r){
@@ -539,9 +668,168 @@ async function enviarPendientes(){
 $('reenviar').addEventListener('click',enviarPendientes);
 window.addEventListener('online',enviarPendientes);
 
+/* =================== MODO: puesto / planta =================== */
+const KM='madiva_conteo_modo';
+function irModo(m){document.body.dataset.modo=m;try{localStorage.setItem(KM,m)}catch(e){}window.scrollTo(0,0);if(m==='planta')plPantalla()}
+document.querySelectorAll('#modo [data-modo]').forEach(b=>b.addEventListener('click',()=>irModo(b.dataset.modo)));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b)irModo(b.dataset.ir)});
+
+/* =================== PLANTA =================== */
+const ARTS=[['13','Garrafa 13 kg',13],['45C','Tubo común 45 kg',45],['45P','Tubo propano 45 kg',45],['45F','Tubo fase 45 kg',45]];
+const VEH=MOV.filter(m=>m!=='PISTA');
+/* capacidad para movimientos: llenas (salen) / vacías (entran). Cada tubo ocupa el lugar de 1 garrafa */
+const CAPM={'MOVIL 4759':[24,28],'MOVIL 4610':[24,28],'MOVIL 9186':[24,28],'MOVIL 7032':[24,24],'MOVIL 4831':[140,180],'MOVIL 4832':[80,80]};
+const PL_FREC=['RUIZ DIAZ, DIEGO','PINTOS, JENRY','ODELLA, RICARDO'];
+const HAB_PLANTA=25000;
+const KP='madiva_planta';
+let pl=ld(KP,null)||{quien:'',dentro:false,movs:[],conteos:[],bor:{}};
+pl.movs=pl.movs||[];pl.conteos=pl.conteos||[];pl.bor=pl.bor||{};
+const plSave=()=>sv(KP,pl);
+const ahora=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const nid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
+let plTab='mov',plVerOtros=false,plBuscaTxt='';
+
+function plPantalla(){
+ if(pl.dentro&&pl.fechaIn!==hoy())pl.dentro=false;
+ $('planta').classList.toggle('dentro',!!pl.dentro);
+ if(!pl.dentro)plIni();else plRender();
+}
+function plIni(){
+ const b=n=>`<button class="${pl.quien===n?'sel':''}" data-n="${esc(n)}">${esc(n)}</button>`;
+ const otro=pl.quien&&!PL_FREC.includes(pl.quien);
+ $('plNombres').innerHTML=PL_FREC.map(b).join('')+(otro&&!plVerOtros?b(pl.quien):'')+`<button class="otro${plVerOtros?' abierto':''}" data-otro="1">${plVerOtros?'Cerrar':'Otro…'}</button>`;
+ $('plOtros').hidden=!plVerOtros;
+ if(plVerOtros){const q=plBuscaTxt.trim().toUpperCase();const l=NOMBRES.filter(n=>!PL_FREC.includes(n)&&(!q||n.includes(q)));$('plOtrosL').innerHTML=l.length?l.map(b).join(''):'<p class="sinr">No hay nadie con ese nombre.</p>'}
+}
+function plElegir(e){const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.otro){plVerOtros=!plVerOtros;plBuscaTxt='';$('plBusca').value='';plIni();if(plVerOtros)$('plBusca').focus();return}
+ pl.quien=b.dataset.n;plVerOtros=false;plSave();plIni();$('plMsg').textContent=''}
+$('plNombres').addEventListener('click',plElegir);
+$('plOtrosL').addEventListener('click',plElegir);
+$('plBusca').addEventListener('input',e=>{plBuscaTxt=e.target.value;plIni()});
+$('plEntrar').addEventListener('click',()=>{if(!pl.quien){$('plMsg').textContent='Elegí quién está en planta.';return}pl.dentro=true;pl.fechaIn=hoy();plSave();plPantalla();window.scrollTo(0,0)});
+$('plCambiar').addEventListener('click',()=>{pl.dentro=false;plSave();plPantalla();window.scrollTo(0,0)});
+document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.addEventListener('click',()=>{plTab=b.dataset.tab;plRender();window.scrollTo(0,0)}));
+
+function plRender(){
+ $('plQuien').textContent=pl.quien;$('plFecha').textContent=fFecha(hoy());
+ document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===plTab));
+ $('secMov').hidden=plTab!=='mov';$('secCon').hidden=plTab!=='con';
+ mvRender();pcRender();
+}
+
+/* ---------- movimientos ---------- */
+let mv=null; // {veh, v:{'13|ll':'5',...}}
+const mvTot=(v,c)=>ARTS.reduce((a,[k])=>a+(+(v[k+'|'+c]||0)),0);
+$('mvNuevo').addEventListener('click',()=>{mv={veh:'',v:{}};$('mvAviso').textContent='';mvRender();$('mvForm').scrollIntoView({block:'start'})});
+$('mvCancelar').addEventListener('click',()=>{mv=null;mvRender()});
+$('mvVehs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!mv)return;mv.veh=b.dataset.veh;mv.v={};$('mvAviso').textContent='';mvRender()});
+function mvMax(k,c){const cap=CAPM[mv.veh][c==='ll'?0:1];return cap-(mvTot(mv.v,c)-(+(mv.v[k+'|'+c]||0)))}
+function mvRender(){
+ $('mvNuevo').hidden=!!mv;$('mvForm').hidden=!mv;
+ if(mv){
+  $('mvVehs').innerHTML=VEH.map(m=>`<button class="${mv.veh===m?'sel':''}" data-veh="${esc(m)}">${esc(m.replace('MOVIL ',''))}<small>máx ${CAPM[m][0]} llenas · ${CAPM[m][1]} vacías</small></button>`).join('');
+  $('mvDatos').hidden=!mv.veh;
+  if(mv.veh){
+   const cap=CAPM[mv.veh],tl=mvTot(mv.v,'ll'),tv=mvTot(mv.v,'va');
+   $('mvCap').innerHTML=`<div>Salen llenas<br><b>${tl}</b> de ${cap[0]} lugares</div><div>Entran vacías<br><b>${tv}</b> de ${cap[1]} lugares</div>`;
+   $('mvTb').innerHTML=`<div></div><div class="th">Salen llenas</div><div class="th">Entran vacías</div>`+ARTS.map(([k,n])=>`<div class="rn">${esc(n)}</div>`+['ll','va'].map(c=>{const val=mv.v[k+'|'+c]||'';return `<label class="cell ed ${val!==''?'ok':'opc'}"><input class="inp mvi" data-k="${k}" data-c="${c}" value="${esc(val)}" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off" aria-label="${esc(n+' '+(c==='ll'?'salen llenas':'entran vacías'))}"></label>`}).join('')).join('');
+  }
+ }
+ const hoyM=pl.movs.filter(x=>x.fecha===hoy());
+ $('mvDia').innerHTML=hoyM.length?ARTS.map(([k,n])=>{const ll=hoyM.reduce((a,x)=>a+(+(x.v[k+'|ll']||0)),0),va=hoyM.reduce((a,x)=>a+(+(x.v[k+'|va']||0)),0);return (ll||va)?`<div><div class="l">${esc(n)}</div><div class="v">${ll} salen · ${va} entran</div></div>`:''}).join('')+`<div><div class="l">Viajes hoy</div><div class="v">${hoyM.length}</div></div>`:'';
+ $('mvLista').innerHTML=hoyM.length?hoyM.map(x=>{const i=pl.movs.indexOf(x);const det=ARTS.map(([k,n])=>{const ll=+(x.v[k+'|ll']||0),va=+(x.v[k+'|va']||0);return (ll||va)?`${n.replace(' kg','')}: ${ll} llenas / ${va} vacías`:''}).filter(Boolean).join(' · ');
+  return `<div class="mv"><div><div class="q">${esc(x.hora)} · ${esc(x.veh)}</div><div class="d">${esc(det)}</div><div class="n">${esc(x.quien)} ${x.enviado?'<span class="est ok">✓ en la planilla</span>':'<span class="est no">pendiente de enviar</span>'}</div></div>${x.enviado?'':`<button class="btn chico" data-mvdel="${i}">${mvBorrar===i?'¿Borrar?':'Borrar'}</button>`}</div>`}).join(''):'<p class="vac">Todavía no hay movimientos hoy.</p>';
+}
+let mvBorrar=-1;
+$('mvLista').addEventListener('click',e=>{const b=e.target.closest('[data-mvdel]');if(!b)return;const i=+b.dataset.mvdel;if(mvBorrar===i){pl.movs.splice(i,1);plSave();mvBorrar=-1}else mvBorrar=i;mvRender()});
+document.addEventListener('focusin',e=>{if(e.target.classList.contains('mvi'))setTimeout(()=>{try{e.target.select()}catch(x){}},0)});
+document.addEventListener('change',e=>{
+ const i=e.target;if(!i.classList.contains('mvi')||!mv)return;
+ const k=i.dataset.k,c=i.dataset.c,key=k+'|'+c,val=i.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,4);
+ if(val!==''&&+val>mvMax(k,c)){$('mvAviso').textContent=mv.veh+': no entran más '+(c==='ll'?'llenas':'vacías')+'. Máximo para esta casilla: '+mvMax(k,c)+' (cada tubo ocupa el lugar de una garrafa).';i.value=mv.v[key]||'';return}
+ $('mvAviso').textContent='';
+ if(val===''||val==='0')delete mv.v[key];else mv.v[key]=val;
+ setTimeout(()=>{const a=document.activeElement&&document.activeElement.classList.contains('mvi')?[document.activeElement.dataset.k,document.activeElement.dataset.c]:null;mvRender();if(a){const n=document.querySelector(`.mvi[data-k="${a[0]}"][data-c="${a[1]}"]`);if(n)n.focus()}},0);
+});
+$('mvGuardar').addEventListener('click',()=>{
+ if(!mv.veh){$('mvAviso').textContent='Elegí el vehículo.';return}
+ if(!mvTot(mv.v,'ll')&&!mvTot(mv.v,'va')){$('mvAviso').textContent='Cargá al menos una cantidad.';return}
+ const r={id:nid(),fecha:hoy(),hora:ahora(),quien:pl.quien,veh:mv.veh,v:{...mv.v},enviado:false};
+ pl.movs.unshift(r);if(pl.movs.length>400)pl.movs.length=400;plSave();mv=null;mvRender();plEnviar(r);
+});
+
+/* ---------- conteo de planta ---------- */
+const PCOLS=[['ll','Llenas'],['va','Vacías'],['re','Reclamos']];
+const pcEnv=(v,k)=>PCOLS.reduce((a,[c])=>a+sum(v[k+'|'+c]),0);
+function pcKilos(v){return ARTS.reduce((a,[k,,kg])=>a+pcEnv(v,k)*kg,0)}
+function pcRender(){
+ const v=pl.bor;
+ let h=`<div></div>${PCOLS.map(([,n])=>`<div class="th">${n}</div>`).join('')}<div class="th">Total envases</div>`;
+ h+=ARTS.map(([k,n])=>`<div class="rn">${esc(n)}</div>`+PCOLS.map(([c])=>{const e=v[k+'|'+c],has=parts(e).length,op=c==='re';
+  return has?`<button class="cell ok" data-pc="${k}|${c}"><span class="v">${sum(e)}</span>${parts(e).length>1?`<span class="x">${esc(parts(e).join('+'))}</span>`:''}</button>`:op?`<button class="cell opc" data-pc="${k}|${c}"><span class="v">0</span><span class="x">reclamos</span></button>`:`<button class="cell vacia" data-pc="${k}|${c}"><span class="v">Falta</span></button>`}).join('')+`<div class="ptot">${pcEnv(v,k)}</div>`).join('');
+ h+=`<div class="rn tot">Total</div>`+PCOLS.map(([c])=>`<div class="t tot">${ARTS.reduce((a,[k])=>a+sum(v[k+'|'+c]),0)}</div>`).join('')+`<div class="t tot">${ARTS.reduce((a,[k])=>a+pcEnv(v,k),0)}</div>`;
+ $('pcTb').innerHTML=h;
+ const kg=pcKilos(v),dif=kg-HAB_PLANTA,pas=dif>0,env=k=>pcEnv(v,k);
+ $('pcKg').className='kg'+(pas?' pasado':'');
+ $('pcKg').innerHTML=`<h2>Habilitación ${HAB_PLANTA.toLocaleString('es-UY')} kg</h2>
+  <div><div class="lab">Total en planta</div><div class="num">${kg.toLocaleString('es-UY')} kg</div></div>
+  <div><div class="lab">${pas?'Pasados por':'Disponible'}</div><div class="est2">${Math.abs(dif).toLocaleString('es-UY')} kg</div></div>
+  <div><div class="lab">Ocupado</div><div class="num">${Math.round(kg/HAB_PLANTA*100)}%</div></div>
+  <div class="mt"><i style="width:${Math.min(100,kg/HAB_PLANTA*100)}%"></i></div>
+  <div class="det">${env('13')} garrafas × 13 kg · ${env('45C')+env('45P')+env('45F')} tubos × 45 kg</div>`;
+ const lista=pl.conteos.slice(0,30);
+ $('pcLista').innerHTML=lista.length?lista.map(x=>`<div class="mv"><div><div class="q">${esc(fFecha(x.fecha))} · ${esc(x.hora)} — ${esc(x.quien)}</div><div class="d">${ARTS.map(([k,n])=>`${n.replace(' kg','')}: ${pcEnv(x.v,k)}`).join(' · ')}</div><div class="n">${pcKilos(x.v).toLocaleString('es-UY')} kg ${x.enviado?'<span class="est ok">✓ en la planilla</span>':'<span class="est no">pendiente de enviar</span>'}</div></div></div>`).join(''):'<p class="vac">Todavía no hay conteos de planta.</p>';
+}
+$('pcTb').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(!b)return;const key=b.dataset.pc,[k,c]=key.split('|');
+ abrirK({id:'pc|'+key,t1:ARTS.find(a=>a[0]===k)[1],t2:PCOLS.find(p=>p[0]===c)[1],val:pl.bor[key]||'',max:()=>Infinity,ok:val=>{if(val)pl.bor[key]=val;else delete pl.bor[key];plSave();pcRender()}})});
+$('pcCerrar').addEventListener('click',()=>{
+ const falt=[];ARTS.forEach(([k,n])=>['ll','va'].forEach(c=>{if(!parts(pl.bor[k+'|'+c]).length)falt.push(n+' '+(c==='ll'?'llenas':'vacías'))}));
+ if(falt.length){$('pcAviso').textContent='Falta: '+falt.join(', ')+'. Si no hay nada, poné 0.';return}
+ const r={id:nid(),fecha:hoy(),hora:ahora(),quien:pl.quien,v:{...pl.bor},enviado:false};
+ pl.conteos.unshift(r);if(pl.conteos.length>200)pl.conteos.length=200;pl.bor={};plSave();$('pcAviso').textContent='';pcRender();plEnviar(r);
+});
+
+/* ---------- envío de planta ---------- */
+function plPayload(r){
+ if(r.veh){
+  const columnas=['ID','Fecha','Hora','Quién','Vehículo',...ARTS.flatMap(([,n])=>[n+' - salen llenas',n+' - entran vacías']),'Total salen llenas','Total entran vacías'];
+  const fila=[r.id,fFecha(r.fecha),r.hora,r.quien,r.veh,...ARTS.flatMap(([k])=>[+(r.v[k+'|ll']||0),+(r.v[k+'|va']||0)]),mvTot(r.v,'ll'),mvTot(r.v,'va')];
+  return {tipo:'mov',id:r.id,columnas,fila};
+ }
+ const columnas=['ID','Fecha','Hora','Quién contó',...ARTS.flatMap(([,n])=>[n+' - llenas',n+' - vacías',n+' - reclamos',n+' - total envases']),'Total llenas','Total vacías','Total reclamos','Total envases','Total kg','Pasados de 25000 kg','Detalle de sumas'];
+ const kg=pcKilos(r.v),T=c=>ARTS.reduce((a,[k])=>a+sum(r.v[k+'|'+c]),0);
+ const det=Object.keys(r.v).filter(key=>parts(r.v[key]).length>1).map(key=>{const [k,c]=key.split('|');return ARTS.find(a=>a[0]===k)[1]+' '+PCOLS.find(p=>p[0]===c)[1].toLowerCase()+': '+parts(r.v[key]).join('+')}).join(' | ');
+ const fila=[r.id,fFecha(r.fecha),r.hora,r.quien,...ARTS.flatMap(([k])=>[sum(r.v[k+'|ll']),sum(r.v[k+'|va']),sum(r.v[k+'|re']),pcEnv(r.v,k)]),T('ll'),T('va'),T('re'),T('ll')+T('va')+T('re'),kg,Math.max(0,kg-HAB_PLANTA),det];
+ return {tipo:'planta',id:r.id,columnas,fila};
+}
+async function plEnviar(r){
+ const av=r.veh?'mvAviso':'pcAviso';
+ if(!hayURL()||r.enviado)return false;
+ try{
+  const res=await fetch(URL_SHEET,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(plPayload(r))});
+  const j=await res.json();
+  if(j.ok){r.enviado=true;plSave();mvRender();pcRender();$(av).style.color='var(--ink)';$(av).textContent=(r.veh?'Movimiento':'Conteo')+' guardado en la planilla.';return true}
+ }catch(e){}
+ $(av).style.color='var(--red)';$(av).textContent='Guardado en el celular. No se pudo enviar a la planilla: queda pendiente y se reintenta solo.';mvRender();pcRender();
+ return false;
+}
+let plEnviando=false;
+async function plPendientes(){
+ if(plEnviando||!hayURL())return;plEnviando=true;
+ for(const r of [...pl.movs,...pl.conteos].filter(x=>!x.enviado).reverse()){if(!(await plEnviar(r)))break}
+ plEnviando=false;
+}
+window.addEventListener('online',plPendientes);
+
+
 render();pantalla();
+{let m=null;try{m=localStorage.getItem(KM)}catch(e){}
+ if(st.empezado)m='puesto';
+ irModo(m==='puesto'||m==='planta'?m:'elegir');}
+plPendientes();
 /* conteo de otro día sin guardar */
-if(st.empezado&&st.mod&&st.fecha&&st.fecha<hoy()){
+if(document.body.dataset.modo==='puesto'&&st.empezado&&st.mod&&st.fecha&&st.fecha<hoy()){
  $('pTxt').innerHTML=`Hay un conteo del <b>${esc(fFecha(st.fecha))}</b> cargado por <b>${esc(st.quien)}</b> que nunca se cerró.`;
  $('pend').classList.add('on');
 }
