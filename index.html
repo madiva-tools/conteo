@@ -42,7 +42,6 @@ body:not(.inicio) #inicio{display:none}
 #barra .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center}
 .quien b{display:block;font-size:19px;line-height:1.2}
 .quien span{font-size:14px;color:#e8f6ff}
-.btn-cam{min-height:44px;padding:0 16px;border-radius:9px;border:2px solid #fff;background:transparent;color:#fff;font-weight:700}
 .prog{grid-column:1/-1;display:flex;align-items:center;gap:14px}
 .bar{flex:1;height:10px;background:rgba(0,40,70,.25);border-radius:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--red);width:0;transition:width .25s}
@@ -51,6 +50,7 @@ body:not(.inicio) #inicio{display:none}
 </style>
 <section id="inicio">
  <div class="wrap">
+  <button class="volver" data-ir="elegir">← Volver</button>
   <h1>Conteo de stock diario</h1>
   <p class="bajada">Puesto MADIVA · elegí la fecha y quién cuenta para empezar</p>
   <div class="ini-f"><label for="fecha">Fecha</label><input id="fecha" type="date"></div>
@@ -62,13 +62,12 @@ body:not(.inicio) #inicio{display:none}
   </div>
   <button class="btn-emp" id="empezar">Empezar conteo ›</button>
   <p class="ini-msg" id="iniMsg"></p>
-  <button class="volver" data-ir="elegir">← Puesto / Planta</button>
  </div>
 </section>
 <header id="barra">
  <div class="wrap">
   <div class="quien"><b id="bQuien"></b><span id="bFecha"></span></div>
-  <button class="btn-cam" id="cambiar">Cambiar</button>
+  <button class="btn-cam" id="cambiar">← Volver</button>
   <div class="prog"><div class="bar" id="bar"><i></i></div><b id="progTxt"></b></div>
  </div>
 </header>
@@ -219,7 +218,9 @@ body:not([data-modo=planta]) #planta{display:none}
 .modos span{font-size:15px;color:#e8f6ff}
 .modos button:hover{background:#fff;color:var(--red)}
 .modos button:hover span{color:var(--ink)}
-.volver{margin-top:14px;min-height:44px;padding:0 16px;border-radius:9px;border:2px solid #fff;background:transparent;color:#fff;font-weight:700}
+.volver,.btn-cam{min-height:48px;padding:0 18px;border-radius:10px;border:2px solid #fff;background:#16a34a;color:#fff;font-weight:800;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.volver{margin:0 0 16px}
+.volver:hover,.btn-cam:hover{background:#15803d}
 </style>
 <section id="modo"><div class="wrap">
  <h1>Conteo de stock</h1>
@@ -273,6 +274,7 @@ body:not([data-modo=planta]) #planta{display:none}
 </style>
 <section id="planta">
  <div class="pl-ini"><div class="wrap">
+  <button class="volver" data-ir="elegir">← Volver</button>
   <h1>Planta</h1>
   <p class="bajada">Elegí quién está en planta. La fecha y la hora se ponen solas.</p>
   <div class="ini-l">Quién está</div>
@@ -283,12 +285,11 @@ body:not([data-modo=planta]) #planta{display:none}
   </div>
   <button class="btn-emp" id="plEntrar">Entrar a planta ›</button>
   <p class="ini-msg" id="plMsg"></p>
-  <button class="volver" data-ir="elegir">← Puesto / Planta</button>
  </div></div>
  <div class="pl-app">
   <header class="pl-bar"><div class="wrap">
    <div class="quien"><span class="tag">PLANTA</span><b id="plQuien"></b><span id="plFecha"></span></div>
-   <button class="btn-cam" id="plCambiar">Cambiar</button>
+   <button class="btn-cam" id="plCambiar">← Volver</button>
    <div class="tabs"><button data-tab="mov" class="on">Movimientos</button><button data-tab="con">Conteo</button></div>
   </div></header>
 
@@ -416,7 +417,7 @@ function cellHTML(id){
   return `<label class="cell ed ${has?'ok':op?'opc':'vacia'}${tope?' tope':''}"><input class="inp" data-id="${esc(id)}" value="${has?sum(e):''}" inputmode="numeric" pattern="[0-9]*" placeholder="${op?'0':'Falta'}" autocomplete="off" aria-label="${esc(id.split('|')[1]+' '+(c==='ll'?'llenas':c==='va'?'vacías':'reclamos'))}">${op&&!has?'':lab}</label>`;
  }
  if(ausente(id)) return `<button class="cell aus" data-id="${esc(id)}" disabled><span class="v">0</span><span class="x">en cero</span></button>`;
- if(!parts(e).length) return opcional(id)?`<button class="cell opc" data-id="${esc(id)}"><span class="v">0</span><span class="x">reclamos</span></button>`:`<button class="cell vacia" data-id="${esc(id)}"><span class="v">Falta</span></button>`;
+ if(!parts(e).length) return opcional(id)?`<button class="cell opc" data-id="${esc(id)}"><span class="v">0</span></button>`:`<button class="cell vacia" data-id="${esc(id)}"><span class="v">Falta</span></button>`;
  const p=parts(e);
  const m=id.split('|')[1],c=id.split('|')[2],tope=c!=='re'&&enTope(m);
  const auto=st.auto&&st.auto[id];
